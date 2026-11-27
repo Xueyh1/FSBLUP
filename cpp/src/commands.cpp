@@ -1,5 +1,6 @@
 #include "cache.hpp"
 #include "cli.hpp"
+#include <numeric>
 namespace fsb {
 namespace {
 FitOptions fit_options(const Options &opt, Timing &tm) {
@@ -316,14 +317,13 @@ Phenotype phenotype(const Options &opt, const Table &t, double cap) {
   Phenotype p;
   p.ids = t.column(opt.get("id", "ID"));
   unique_ids(p.ids);
-  size_t n = p.ids.size(), trait = t.col(opt.get("trait")),
-         scorecol = t.col(opt.get("score-col", opt.get("trait")));
+  size_t n = p.ids.size(), trait = t.col(opt.get("trait"));
   p.y.set_size(n);
   p.truth.set_size(n);
   for (size_t i = 0; i < n; ++i) {
     auto &r = t.rows[i];
     p.y[i] = missing(r[trait]) ? NAN : number(r[trait]);
-    p.truth[i] = std::isfinite(p.y[i]) ? number(r[scorecol]) : NAN;
+    p.truth[i] = NAN;
   }
   p.ref = arma::find_finite(p.y);
   require(!p.ref.empty(), "no reference phenotypes");
@@ -395,7 +395,8 @@ struct Tuning {
   Ids fold_columns;
   string metric, coverage, domain, score_policy, search_policy, retry_policy;
   ScoreRule rule;
-  size_t scorable, budget;
+  size_t scorable, budget, score_records;
+  string truth_column;
 };
 Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
             const Layers &layers, const fs::path &dir, PdPolicy policy,
@@ -443,12 +444,25 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
   });
   mat x = p.x.rows(p.ref);
   vec y = p.y.elem(p.ref), truth = p.truth.elem(p.ref);
-  auto folds = split(labels, time, truth, metric);
+  size_t column = t.col(opt.get("score-col", opt.get("trait")));
+  for (size_t i = 0; i < truth.n_elem; ++i) {
+    bool used = !time ||
+                std::any_of(labels.begin(), labels.end(), [&](const auto &rep) {
+                  return rep.second[i] == 1;
+                });
+    auto &raw = t.rows[p.ref[i]][column];
+    if (used && !missing(raw))
+      truth[i] = number(raw);
+  }
+  auto folds = split(labels, time, truth, metric, &refs);
   write_file(dir / "fold_counts.tsv", [&](std::ostream &summary) {
-    summary << "repeat\tfold\ttraining\tvalidation\treason\n";
+    summary << "repeat\tfold\ttraining\tvalidation\treason\tmissing_"
+               "scores\tscorable_records\n";
     for (auto &f : folds)
       summary << f.repeat << '\t' << f.fold << '\t' << f.train.n_elem << '\t'
-              << f.valid.n_elem << '\t' << f.reason << '\n';
+              << (f.valid.n_elem + f.missing_scores) << '\t' << f.reason << '\t'
+              << f.missing_scores << '\t'
+              << (f.reason.empty() ? f.valid.n_elem : 0) << '\n';
   });
   if (opt.get("parallel", "blas") == "weights") {
     // Dense shared layers/conditionals, design, output reserve; each private
@@ -536,7 +550,8 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                                         sizeof(Iteration) / trace_budget));
   fold_options.memory_mb = worker_cap;
   string score_policy = opt.get("score-policy", "relative");
-  auto rule = validation_rule(metric, truth, y, score_policy, folds);
+  auto rule =
+      validation_rule(metric, truth, y, score_policy, folds, opts.score_yhat);
   const size_t scorable =
       std::count_if(folds.begin(), folds.end(),
                     [](const Fold &f) { return f.reason.empty(); });
@@ -549,18 +564,19 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       try {
         auto prepared = cache->prepare(refs, a, b, policy, worker_cap);
         record_pd(ev, prepared.diagnostics);
-        assess_folds(ev, folds, truth, metric, a, b,
-                     [&](const Fold &f, FitAudit &audit) {
-                       auto op = prepared.restrict(
-                           refs, f.train, worker_cap,
-                           solver_workspace(f.train.n_elem, refs.size(),
-                                            p.x.n_cols, fold_options) /
-                               1048576.,
-                           feature_panel(fold_options, f.train.n_elem));
-                       return fit_operator(op, x.rows(f.train), x,
-                                           y.elem(f.train), fold_options,
-                                           audit);
-                     });
+        assess_folds(
+            ev, folds, truth, metric, a, b,
+            [&](const Fold &f, FitAudit &audit) {
+              auto op = prepared.restrict(
+                  refs, f.train, worker_cap,
+                  solver_workspace(f.train.n_elem, refs.size(), p.x.n_cols,
+                                   fold_options) /
+                      1048576.,
+                  feature_panel(fold_options, f.train.n_elem));
+              return fit_operator(op, x.rows(f.train), x, y.elem(f.train),
+                                  fold_options, audit);
+            },
+            fold_options.score_yhat);
       } catch (const CertificationUnavailable &ex) {
         ev.reason = ex.what();
         ev.outcome = "uncertified";
@@ -624,7 +640,12 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
           retry_policy,
           rule,
           scorable,
-          budget};
+          budget,
+          std::accumulate(folds.begin(), folds.end(), size_t(0),
+                          [](size_t n, const Fold &f) {
+                            return n + (f.reason.empty() ? f.valid.n_elem : 0);
+                          }),
+          opt.get("score-col", opt.get("trait"))};
 }
 // Validate complete-cohort covariance in CV score order. Candidate phenotypes
 // never enter this check; the common case constructs just one full kernel.
@@ -693,7 +714,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
            "normF\trequested_domain\tbackend\tcandidate_status\tsearch_"
            "coverage\tprobe_attempts\tretry_reserved_probes\tfolds_scored_last_"
            "attempt\tfold_attempts\tfolds_completed\tretry_used\tdiscarded_fit_"
-           "probes\n";
+           "probes\tfolds_unattempted\tfolds_failed_last_execution\tfolds_"
+           "completed_last_execution\n";
     for (size_t i = 0; i < count; ++i) {
       const auto &v = trials[i];
       const auto &e = v.result;
@@ -727,7 +749,13 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
             << std::count_if(e.scores.begin(), e.scores.end(),
                              [](double x) { return std::isfinite(x); })
             << '\t' << e.fold_attempts << '\t' << e.successful_fold_fits << '\t'
-            << e.retry_used << '\t' << e.discarded_probes << '\n';
+            << e.retry_used << '\t' << e.discarded_probes << '\t'
+            << t.scorable - std::count_if(e.fold_state.begin(),
+                                          e.fold_state.end(),
+                                          [](int s) { return s != 0; })
+            << '\t' << std::count(e.fold_state.begin(), e.fold_state.end(), 1)
+            << '\t' << std::count(e.fold_state.begin(), e.fold_state.end(), 2)
+            << '\n';
     }
   });
   size_t scored = 0, completed = 0, probe_failed = 0, numerical = 0,
@@ -749,6 +777,9 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
     attempted += e.fold_attempts;
     physical_completed += e.successful_fold_fits;
   }
+  size_t undefined = std::count_if(trials.begin(), trials.end(), [](auto &v) {
+    return v.result.outcome == "undefined_metric";
+  });
   write_file(dir / "tuning.tsv", [&](std::ostream &f) {
     f << "metric\tselection_score\tstop\tcoverage\treference_best_alpha"
          "\treference_best_beta\treference_best_score\tselected_"
@@ -760,7 +791,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
          "kernel\tuncertified\tretry_budget\tretry_reserved\tfolds_scored_last_"
          "attempt\tfold_attempts\tfull_invalid\tfull_uncertified\tvalidation_"
          "unscorable\tsearch_policy\tretry_policy\tretry_used\tretry_"
-         "unused\tdiscarded_fit_probes\n"
+         "unused\tdiscarded_fit_probes\tundefined_metric\tscore_"
+         "prediction\tscore_col\tscored_records_per_point\n"
       << t.metric << '\t'
       << (selected < count ? trials[selected].result.value : NAN) << '\t'
       << result.stop << '\t' << field(t.coverage) << '\t' << result.alpha
@@ -779,7 +811,9 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
       << '\t' << std::count(uncertified.begin(), uncertified.end(), true)
       << '\t' << t.fold_columns.size() - t.scorable << '\t' << t.search_policy
       << '\t' << t.retry_policy << '\t' << used << '\t' << spent - used << '\t'
-      << discarded << '\n';
+      << discarded << '\t' << undefined << '\t'
+      << (options.score_yhat ? "yhat" : "u") << '\t' << field(t.truth_column)
+      << '\t' << t.score_records << '\n';
   });
   if (!std::isfinite(result.best))
     throw TuningFailure(count
@@ -905,6 +939,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   std::optional<PopulationKernel> selected_operator;
   Phenotype p;
   FitOptions opts;
+  size_t scored_records = 0;
   auto save_usage = [&] {
     if (cache)
       write_file(dir / "cache_usage.tsv", [&](auto &f) {
@@ -948,6 +983,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   };
   if (cmd == "fit") {
     opts = fit_options(opt, tm);
+    auto target = opt.get("score-prediction", "u");
+    require(target == "u" || target == "yhat", "invalid --score-prediction");
+    opts.score_yhat = target == "yhat";
     require(!opt.has("retry-policy") || (!fixed && opts.trace == "hutchinson"),
             "--retry-policy requires stochastic automatic tuning");
     require(!opt.has("search-policy") || !fixed,
@@ -971,6 +1009,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
       try {
         const auto tuning = tune(opt, t, p, l, dir, policy, cap, tm, opts,
                                  use_op ? &*cache : nullptr);
+        scored_records = tuning.score_records;
         tm.mark("search");
         k = select_fusion(tuning, l, dir, a, b, policy,
                           use_op ? &*cache : nullptr, selected_operator, cap,
@@ -1069,7 +1108,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     write_file(dir / "model.tsv", [&](std::ostream &g) {
       g << "Vu\tVe\tlambda\tstatus\tprofile_"
            "objective\treference\tcandidate\tsolver\tvarcomp\ttrace\tcontrast_"
-           "loglik\n"
+           "loglik\tscore_prediction\tscore_col\tscored_records_per_point\n"
         << m.vu << '\t' << m.ve << '\t' << m.lambda << '\t' << m.status << '\t';
       if (std::isfinite(m.objective))
         g << m.objective;
@@ -1080,7 +1119,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
         << ((opts.varcomp == "fixed" || opts.varcomp == "profile-reml")
                 ? "none"
                 : opts.trace)
-        << '\t' << audit.final_lik << '\n';
+        << '\t' << audit.final_lik << '\t' << (opts.score_yhat ? "yhat" : "u")
+        << '\t' << field(opt.get("score-col", opt.get("trait"))) << '\t'
+        << scored_records << '\n';
     });
     write_file(dir / "fixed.tsv", [&](std::ostream &h) {
       h << "term\testimate\n";

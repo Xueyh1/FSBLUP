@@ -54,6 +54,12 @@ void retry_batch(const std::vector<Weight> &points,
     auto [a, b] = points[i];
     auto fresh =
         legacy ? evaluate(a, b, next, folds) : evaluate(a, b, next, {folds[j]});
+    auto states = e.fold_state;
+    states.resize(folds.size());
+    for (size_t h = 0; h < fresh.fold_state.size(); ++h)
+      if (fresh.fold_state[h])
+        states[legacy ? h : j] = fresh.fold_state[h];
+    fresh.fold_state = std::move(states);
     size_t usage = record_attempt(fresh, limit);
     if (legacy)
       e.discarded_probes += e.kept_probes;

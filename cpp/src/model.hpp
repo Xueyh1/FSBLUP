@@ -15,6 +15,7 @@ struct FitOptions {
   int max_pcg = 2000, max_reml = 200, log_every = 10, max_backtracks = 54;
   size_t probes = 16, max_probes = 256, slq_depth = 12, batch = 8,
          slq_batch = 1;
+  bool score_yhat = false;
   bool compare_interiors = true;
   bool full_reorth = true, probe_lanczos = false, trace_rhs = false;
   double memory_mb = 8192;

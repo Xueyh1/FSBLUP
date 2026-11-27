@@ -34,7 +34,7 @@ static string invalid_truth(const vec &y, const string &metric) {
   return "";
 }
 std::vector<Fold> split(const Labels &labels, bool temporal, const vec &truth,
-                        const string &metric) {
+                        const string &metric, const Ids *ids) {
   require(metric == "cor" || metric == "rmse" || metric == "auc",
           "unknown metric: " + metric);
   std::vector<Fold> out;
@@ -45,9 +45,7 @@ std::vector<Fold> split(const Labels &labels, bool temporal, const vec &truth,
       require(keys == std::set<int>{0, 1}, "time split requires both groups");
       keys.erase(0);
     } else {
-      require(keys.size() >= 2 && *keys.begin() == 1 &&
-                  *keys.rbegin() == int(keys.size()),
-              "empty or missing fold");
+      require(keys.size() >= 2 && *keys.begin() > 0, "empty or missing fold");
     }
     for (auto f : keys) {
       std::vector<size_t> t, s;
@@ -55,9 +53,28 @@ std::vector<Fold> split(const Labels &labels, bool temporal, const vec &truth,
         (v[i] == f ? s : t).push_back(i);
       uvec train = arma::conv_to<uvec>::from(t),
            valid = arma::conv_to<uvec>::from(s);
-      out.push_back(
-          {rep, f, train, valid, invalid_truth(truth.elem(valid), metric)});
+      if (ids) {
+        auto by_id = [&](auto i, auto j) { return (*ids)[i] < (*ids)[j]; };
+        std::sort(train.begin(), train.end(), by_id);
+        std::sort(valid.begin(), valid.end(), by_id);
+      }
+      out.push_back({rep, f, train, valid, {}});
     }
+  }
+  if (ids && !temporal)
+    std::stable_sort(out.begin(), out.end(), [&](const Fold &a, const Fold &b) {
+      if (a.repeat != b.repeat)
+        return a.repeat < b.repeat;
+      return std::lexicographical_compare(
+          a.valid.begin(), a.valid.end(), b.valid.begin(), b.valid.end(),
+          [&](auto i, auto j) { return (*ids)[i] < (*ids)[j]; });
+    });
+  for (auto &f : out) {
+    uvec included = arma::find_finite(vec(truth.elem(f.valid)));
+    uvec selected = f.valid.elem(included);
+    f.missing_scores = f.valid.n_elem - selected.n_elem;
+    f.valid = std::move(selected);
+    f.reason = invalid_truth(truth.elem(f.valid), metric);
   }
   return out;
 }
@@ -87,6 +104,24 @@ static double root_mean_square(const vec &a, const vec *b = nullptr) {
   }
   return std::scalbn(std::sqrt(sum / a.n_elem), largest);
 }
+struct UndefinedScore : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
+static vec centered_unit(vec v) {
+  double peak = arma::abs(v).max();
+  if (peak) {
+    int exp;
+    std::frexp(peak, &exp);
+    for (double &x : v)
+      x = std::scalbn(x, -exp);
+  }
+  v -= v[0];
+  v -= arma::mean(v);
+  double n = arma::norm(v);
+  if (n == 0)
+    throw UndefinedScore("constant predictions");
+  return v / n;
+}
 double score(const vec &truth, const vec &pred, const string &metric) {
   require(pred.n_elem == truth.n_elem && truth.is_finite() && pred.is_finite(),
           "invalid score vectors");
@@ -95,10 +130,8 @@ double score(const vec &truth, const vec &pred, const string &metric) {
   if (metric == "rmse")
     return root_mean_square(truth, &pred);
   if (metric == "cor") {
-    vec a = truth - arma::mean(truth), b = pred - arma::mean(pred);
-    double d = arma::norm(a) * arma::norm(b);
-    require(d > 0, "constant predictions");
-    return arma::dot(a, b) / d;
+    return std::clamp(arma::dot(centered_unit(truth), centered_unit(pred)), -1.,
+                      1.);
   }
   require(metric == "auc", "unknown metric");
   uvec order = arma::sort_index(pred);
@@ -127,15 +160,18 @@ void record_pd(Evaluation &e, const std::vector<PdBlock> &blocks) {
 }
 void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
                   const vec &truth, const string &metric, double a, double b,
-                  const std::function<Model(const Fold &, FitAudit &)> &fit) {
+                  const std::function<Model(const Fold &, FitAudit &)> &fit,
+                  bool yhat) {
   e.scores.resize(folds.size(), NAN);
   require(!folds.empty(), "no validation folds");
+  e.fold_state.resize(folds.size());
   long double sum = 0;
   size_t count = 0;
   for (size_t j = 0; j < folds.size(); ++j) {
     const auto &f = folds[j];
     if (!f.reason.empty())
       continue;
+    e.fold_state[j] = 1;
     ++e.fold_attempts;
     auto &audit = e.fits.emplace_back();
     audit.context = "alpha=" + std::to_string(a) +
@@ -145,8 +181,13 @@ void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
     auto tick = std::chrono::steady_clock::now();
     try {
       auto model = fit(f, audit);
-      e.scores[j] = score(truth.elem(f.valid), model.u.elem(f.valid), metric);
+      e.scores[j] = score(truth.elem(f.valid),
+                          (yhat ? model.yhat : model.u).elem(f.valid), metric);
       require(std::isfinite(e.scores[j]), "nonfinite validation score");
+    } catch (const UndefinedScore &ex) {
+      e.outcome = "undefined_metric";
+      e.reason = audit.context + ": " + ex.what();
+      audit.status = e.reason;
     } catch (const ProbeExhausted &ex) {
       e.probe_exhausted = true;
       e.outcome = "fit_failed";
@@ -166,6 +207,7 @@ void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
             .count();
     if (!e.reason.empty())
       return;
+    e.fold_state[j] = 2;
     ++e.successful_fold_fits;
     sum += e.scores[j];
     ++count;
@@ -184,10 +226,12 @@ Evaluation evaluate_weight(const FusionPlan &plan, double a, double b,
     auto k = plan.combine(a, b, nullptr, policy, PdDiagnostics::tuning);
     record_pd(e, k.pd_blocks);
     assess_folds(
-        e, folds, truth, metric, a, b, [&](const Fold &f, FitAudit &audit) {
+        e, folds, truth, metric, a, b,
+        [&](const Fold &f, FitAudit &audit) {
           return options ? fit_model(k.k, x, y, f.train, *options, audit)
                          : solve(k.k, x, y, f.train);
-        });
+        },
+        options && options->score_yhat);
   } catch (const std::runtime_error &ex) {
     e.outcome = "invalid";
     e.reason = ex.what();
@@ -212,14 +256,26 @@ ScoreRule scoring_rule(const string &metric, const vec &truth,
   return {true, scale > 0 ? scale : 1};
 }
 ScoreRule validation_rule(const string &metric, const vec &truth, const vec &y,
-                          const string &policy,
-                          const std::vector<Fold> &folds) {
+                          const string &policy, const std::vector<Fold> &folds,
+                          bool yhat) {
+  auto units = [&](vec v) {
+    if (!yhat || metric != "rmse")
+      return root_mean_square(v);
+    double peak = arma::abs(v).max();
+    int exp = 0;
+    std::frexp(peak, &exp);
+    for (auto &z : v)
+      z = std::scalbn(z, -exp);
+    v -= v(0);
+    v -= arma::mean(v);
+    return std::scalbn(root_mean_square(v), exp);
+  };
   vec rms_truth(folds.size()), rms_y(folds.size());
   size_t n = 0;
   for (const auto &fold : folds)
     if (fold.reason.empty()) {
-      rms_truth[n] = root_mean_square(truth.elem(fold.valid));
-      rms_y[n++] = root_mean_square(y.elem(fold.valid));
+      rms_truth[n] = units(truth.elem(fold.valid));
+      rms_y[n++] = units(y.elem(fold.valid));
     }
   if (!n)
     return {metric == "rmse", 1};

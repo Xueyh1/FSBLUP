@@ -132,17 +132,19 @@ struct Fold {
   int repeat, fold;
   uvec train, valid;
   string reason;
+  size_t missing_scores = 0;
 };
 using Labels = std::map<int, std::vector<int>>;
 Labels random_labels(const Ids &, int folds, int repeats, unsigned seed);
 std::vector<Fold> split(const Labels &, bool temporal, const vec &truth,
-                        const string &metric);
+                        const string &metric, const Ids *ids = nullptr);
 double score(const vec &, const vec &, const string &);
 struct Evaluation {
   double value = NAN;
   bool probe_exhausted = false;
   string reason, correction, outcome = "evaluated";
   std::vector<double> scores;
+  std::vector<int> fold_state; // 0 unattempted, 1 failed, 2 completed
   std::vector<FitAudit> fits;
   size_t probe_limit = 0, retry_spent = 0, retry_used = 0, discarded_probes = 0,
          kept_probes = 0;
@@ -155,7 +157,8 @@ struct Evaluation {
 };
 void assess_folds(Evaluation &, const std::vector<Fold> &, const vec &truth,
                   const string &metric, double a, double b,
-                  const std::function<Model(const Fold &, FitAudit &)> &);
+                  const std::function<Model(const Fold &, FitAudit &)> &,
+                  bool yhat = false);
 void record_pd(Evaluation &, const std::vector<PdBlock> &);
 Evaluation evaluate_weight(const FusionPlan &plan, double a, double b,
                            const mat &x, const vec &y, const vec &truth,
@@ -182,7 +185,8 @@ struct ScoreRule {
 ScoreRule scoring_rule(const string &metric, const vec &truth,
                        const vec &response, const string &policy);
 ScoreRule validation_rule(const string &, const vec &, const vec &,
-                          const string &, const std::vector<Fold> &);
+                          const string &, const std::vector<Fold> &,
+                          bool yhat = false);
 using Weight = std::pair<double, double>;
 using RetryBatch =
     std::function<void(const std::vector<Weight> &, std::vector<Evaluation> &)>;

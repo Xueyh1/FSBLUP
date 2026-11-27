@@ -170,6 +170,16 @@ int main(int argc, char **argv) {
     }
     close(score({0, 1, 0, 1}, {.1, .1, .4, .8}, "auc"), .625);
     rejects([] { score({0, 2}, {1, 2}, "auc"); });
+    for (double scale : {1e-300, 1., 1e308})
+      close(score(scale * vec{-.9, 0, .9}, vec{-2., 0, 2.}, "cor"), 1.);
+    Ids fold_ids = {"d", "a", "c", "b"};
+    auto stable =
+        split({{1, {1, 2, 1, 2}}}, false, {1, 2, 3, 4}, "rmse", &fold_ids);
+    auto renamed =
+        split({{1, {9, 7, 9, 7}}}, false, {1, 2, 3, 4}, "rmse", &fold_ids);
+    require(arma::all(stable[0].valid == renamed[0].valid) &&
+                arma::all(stable[0].train == renamed[0].train),
+            "unstable fold identity");
     auto folds = split({{1, {1, 1, 2, 2}}}, false, {0, 0, 0, 1}, "auc");
     require(!folds[0].reason.empty() && folds[1].reason.empty(),
             "undefined fold policy");
