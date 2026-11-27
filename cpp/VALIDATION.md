@@ -1,5 +1,65 @@
 # 数值与发布验收记录
 
+## 0.4.4 数值与 CV 验收
+
+开工时本地与远端 cpp 均为 `b45012cdbcc7dc83580efd3152d1066195a45e80`，工作树干净。独立分支为 `dev/0.4.4`。在基线快照重新构建 Release，运行原 24 项 CTest 及附件的六个脚本，等位基因脚本另按指定 strict 参数重放。输出目录保留每个 fit 的完整结果和失败 stderr。[环境与指纹](validation/v044/environment.txt) · [基线原始摘要](validation/v044/before)
+
+| 复验 | 基线现象 | 0.4.4 实测 |
+|---|---|---|
+| 等位基因翻转 | 原方法对分数插补剂量保留全部行作分母，但该剂量不进入整数基因型计数，p+q 可小于 1。12 SNP、每列 4 缺失的 B 模式第一名从 i43 变为 i41，最大移 13 位 | 同一观测掩码、翻转全部或随机部分位点，观测法相对独立 G 最大差 8.89×10⁻¹⁶；各 ID 最大 Δu、Δyhat 绝对值小于 1.06×10⁻¹⁰，非并列候选逆序数为 0 |
+| 两个可行边界 | exact AI 迭代超限，随机 AI/EM 默认均接受 genetic-zero，ℓ=3.31068552，u 全零 | 默认及近边界起点的 exact 和随机路径选中 residual-zero，Vu≈23.60858290、Ve=0、ℓ≈3.63621474867。C1 与 C2 分别为 −.48992845、.05025140 |
+| 普通折重编号 | 成员相同，额外额度 512 时分别完成 12、11 点并选不同权重 | 交换两个标签后，完成点集合和按 ID 的 u/yhat 完全一致：预算 0 为 10 点、(.5,.5)；预算 512 为 13 点、(.25,.5)。再打乱表型行并改为串行，最大预测差小于 8.3×10⁻¹² |
+| 评分目标 | 直接拿原表型与 u 比较会受到固定截距影响；只在训练行缺失辅助真值也会失败 | 选择 yhat 后，加 100 前后均选 (.25,0)，RMSE=.891042679，15 个点与独立折外直接 GLS 最大差 <4×10⁻¹⁵。训练专属标签缺失得到相同结果 |
+| Pearson | 真值放大到 1.5×10³⁰⁸ 时有效点同时被算成零，常量预测被计作数值失败 | 两列分别按二进制指数缩放、中心化并单位化。14 个有效点保持不同分数，原单位和极大单位均选 (1,0)，相关约 .129170388；原点恒定预测单列为 undefined_metric |
+
+新 GRM 共享观测计数并使用 G=ZZ′/Σ2pq。插补前判定缺失率，恰好一半缺失时保留，全部缺失时剔除，所有保留位点的总分母为零时失败。G.shape 与哈希清单覆盖的 sources.tsv 记录方法，2-bit 字典复用相同的插补与中心值。测试覆盖预构建 A/G/O、cache dense/operator、f64/2bit、整数和分数插补、不同缺失率及两侧 PD 动作。legacy 为复现入口，仍可能有上述方向效应。[各掩码、翻转与后端](validation/v044/paired-alleles.tsv)
+
+精确估参在可逆的训练协方差和误差对比谱上检验端点 KKT、解析尺度与内部剖面。当两个端点都满足单侧条件时，不再要求当前迭代刚好朝较高端点移动。随机路径在接受边界前也比较对侧，复用同序探针、真实残差检查和已有内部竞争检查。至多 64 个训练个体时可逐列认证小核的 Cholesky、条件与对比空间端点，再在共同探针下比较；较大的算子不物化整个核，利用正残差射线和再次减半残差时的似然变化评估近似。后者只能报告 approx-residual-floor 或精度不足；两次正则化的差异是敏感性计量。direct/profile 的正 λ 下限仍与真正零端点有微小差异。奇异核不认证残差零，另有真遗传零、旧多峰与不可识别测试。[全部 ID 参照误差与成本](validation/v044/face-errors.tsv) · [独立端点枚举及输出](validation/v044/after/replay_opposite_faces-summary.tsv)
+
+普通折先按原始验证成员的有序 ID 集排序，训练、验证行也按 ID 排列；重复的等价成员集不会跨权重复用。外部表使用正整数作普通折名，0/1 仍保留时间切分约定。搜索表追加未尝试、最近失败与最近完成的折数，并保留累计尝试和成功次数。对 yhat-RMSE，阈值使用验证折内的中心化尺度；u 的相对 RMS 规则和 legacy 绝对阈值仍可使用。折均分等权，有效评分记录数按实际验证出现次数计，单类或空折与恒定预测、探针耗尽及求解失败分别诊断。[折重命名及行序对照](validation/v044/cvcheck-summary.tsv) · [独立 yhat-RMSE](validation/v044/paired-scores.tsv)
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DARMADILLO_INCLUDE_DIR="$PWD/.deps/include"
+srun -n1 -c2 --mem=2G cmake --build build -j2
+srun -n1 -c2 --mem=1G ctest --test-dir build --output-on-failure
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+bash validation/v044/replay.sh "$OLD_FSBLUP" before
+bash validation/v044/replay.sh "$RELEASE_FSBLUP" after
+python3 tools/v044_audit.py "$OLD_FSBLUP" "$RELEASE_FSBLUP" before paired
+python3 tools/v044_cvcheck.py "$RELEASE_FSBLUP" after cvcheck
+```
+
+直接解另跑了两种 PD 策略、三种缺失率、三种剂量编码。以同一份写出的 K 在 NumPy 独立重算 GLS，最大逐 ID 差为 1.12×10⁻¹⁵。翻转前后，B 模式条件计算和投影后 K 的最大元素差为 1.84×10⁻¹⁰，直接解最大 |Δu|、|Δyhat| 分别为 7.30×10⁻¹¹、7.64×10⁻¹¹。逆序统计排除原始育种值差 ≤10⁻⁸ 的候选对。[直接 GLS 与翻转误差](validation/v044/direct-gls-summary.tsv) · [50% 缺失及插补边界](validation/v044/edge-SNP-stats.tsv)
+
+80 个训练个体的算子独立测试超过小核认证上限。AI 和 EM 均返回正的 Ve=1.2922×10⁻¹¹ 和 `approx-residual-floor`。相对独立 Ve=0 端点的 ℓ 误差为 −4.83×10⁻⁵，残差减半后的配对增益为 2.42×10⁻⁵。旋转特征基并将探针限为 2 时，两种算法都以精度不足退出。在另一个全部表型信号只占一个重复特征值子空间的压力例中，随机 AI 的平均信息秩为 1，返回可诊断的失败；EM 得到正残差下限。原始输入及两版输出见归档的 large-face 目录。另将奇异训练核 diag(0,1,2,4) 直接传给数值核心，绕过 CLI 的 jitter，四个估计路径均恢复了真实遗传零。[80 个体实测](validation/v044/floor-check-summary.tsv) · [奇异核结果](validation/v044/singular.tsv)
+
+三批使用冻结提交独立构建。第一批 `599a9af` 和第二批 `d797cfd` 各运行 26 项 CTest，第三批 `038623c` 运行 27 项。每批分别使用 GCC Release、Clang ASan+UBSan（启用 LSan）、独立 Clang TSan 及 Valgrind Memcheck。[每批检测结果](validation/v044/batches.tsv) · [上一版六个重放的退出状态](validation/v044/previous-six.txt)
+
+三次寿命测试均在同一进程内完成 1000 轮，各采样点保持 4 个 FD 和 1 个线程。最终批次预热后 RSS 从 20492 到 20800 KiB，活跃分配从 411440 到 416288 字节。独立 Memcheck 的直接、间接、可能丢失字节和错误上下文均为 0。每批的泄漏阳性准确捕获 79 字节，竞争阳性触发 TSan，阴性均正常退出。[资源时间序列](validation/v044/batch-3/lifetime.tsv) · [检测器对照](validation/v044/batch-3/controls/summary.tsv) · [Memcheck 寿命日志](validation/v044/batch-3/valgrind-lifetime.log)
+
+开发中首次重放发现近边界 EM 未能及时转向较高端点，加入了起点比较。历史局部模式的旧多峰结果随后触发回归，普通内部起点保留原局部语义。另一次复用有旧对象的构建目录混合了两种 CacheIO 布局，Valgrind 在析构中定位到非法释放。正式版从独立的空目录重新配置、编译。对应失败日志和重新构建日志收在验证压缩包中。
+
+在无 R 的 UBI 9 Minimal 根文件系统运行了发布 ELF，实测原始文件构核、缓存、随机与精确估参、并行选权以及真实不定矩阵投影。完整官方 age 示例的 A/G/O 规模为 1407/198/74。固定 (.2,.5) 时，修正 K 对 R Matrix 1.7-0 的最大元素差 5.98×10⁻¹⁴，相对 Frobenius 差 5.24×10⁻¹⁴；178 个参考和 20 个候选的全体最大 |Δu| 为 4.33×10⁻⁶，|Δyhat| 为 4.14×10⁻⁶，相同 λ 下独立 GLS 最大差 5.46×10⁻¹¹。相对于修正前、未加 jitter 的 K，投影结果的相对 Frobenius 改变量为 8.55090%。[官方逐项比较](validation/v044/official.json) · [隔离运行记录](validation/v044/clean-smoke.log)
+
+以下命令从 cpp 目录执行，`OLD_FSBLUP` 与 `RELEASE_FSBLUP` 均取绝对路径，每次选择新的输出目录。审查脚本使用 Python、NumPy 及 SciPy。三批检测脚本在独立的 Slurm 作业中执行，寿命测试使用同一批的检测构建。
+
+```bash
+python3 tools/v044_edges.py "$RELEASE_FSBLUP" edges
+python3 tools/v044_direct.py "$RELEASE_FSBLUP" before paired direct-gls
+python3 tools/v044_floor.py "$RELEASE_FSBLUP" floor-check
+python3 tools/v044_stochastic_panel.py "$RELEASE_FSBLUP" after stochastic-128
+for sha in 599a9af d797cfd 038623c; do
+    srun -n1 -c2 --mem=1850M bash validation/v043/batch.sh "audit-$sha" "$sha"
+    srun -n1 -c2 --mem=512M bash validation/v043/lifetime.sh "audit-$sha"
+done
+bash validation/v043/replay.sh "$RELEASE_FSBLUP" previous-six
+g++ -std=c++17 -O1 -DARMA_DONT_USE_WRAPPER -DARMA_DONT_USE_OPENMP -DARMA_DONT_USE_SUPERLU \
+    -Isrc -I.deps/include tools/v044_singular.cpp build/libfsblup_core.a -lopenblasp -lcrypto -pthread -o /tmp/fsblup044-singular
+/tmp/fsblup044-singular
+bash tools/package.sh "$PWD/build" dist
+bash tools/clean-smoke.sh "$UBI9_ROOT" dist/fsblup-0.4.4-linux-x86_64-glibc2.34.tar.gz clean "$OFFICIAL_EXAMPLE" "$MASKED_PHENO"
+```
+
 ## 0.4.3 审查重放
 
 开发起点为远端 cpp 与本地共同的 `50169d0b0bfb971debfad0c4cba9df267075528e`，原工作树干净，独立分支 `dev/0.4.3`。修改前运行全部 22 项 Release CTest、解压并执行本次审查的六个公开 CLI 脚本。脚本完成与各个 fit 成功是不同的记录，原始目录中保留失败轨迹。[基线测试](validation/v043/before/baseline-ctest.log) · [程序、附件和输入指纹](validation/v043/fingerprints.txt)

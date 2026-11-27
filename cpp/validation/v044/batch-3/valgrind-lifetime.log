@@ -1,0 +1,21 @@
+==3466998== Memcheck, a memory error detector
+==3466998== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==3466998== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==3466998== Command: /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v044/audit-3/mem/repeat_test 8
+==3466998==
+==3466998==
+==3466998== HEAP SUMMARY:
+==3466998==     in use at exit: 165,818 bytes in 3,248 blocks
+==3466998==   total heap usage: 712,729 allocs, 709,481 frees, 537,256,752 bytes allocated
+==3466998==
+==3466998== LEAK SUMMARY:
+==3466998==    definitely lost: 0 bytes in 0 blocks
+==3466998==    indirectly lost: 0 bytes in 0 blocks
+==3466998==      possibly lost: 0 bytes in 0 blocks
+==3466998==    still reachable: 165,818 bytes in 3,248 blocks
+==3466998==         suppressed: 0 bytes in 0 blocks
+==3466998== Reachable blocks (those to which a pointer was found) are not shown.
+==3466998== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==3466998==
+==3466998== For lists of detected and suppressed errors, rerun with: -s
+==3466998== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

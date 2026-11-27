@@ -1,0 +1,13 @@
+missing_per_SNP_of_64	alpha	backend	max_candidate_abs_du	max_candidate_abs_dyhat	max_rank_change	top5_overlap	top_original	top_flipped	independent_legacy_max_err	max_abs_1_minus_p_minus_q	standard_max_abs_du	standard_max_abs_dyhat	pd_policy	action_original	action_flipped
+0	0.0	dense	0.0	0.0	0	5	i47	i47	1.1059694826620614e-12	0.0	0.0	0.0	strict	jitter	jitter
+0	0.0	operator	0.0	0.0	0	5	i47	i47	1.105997238237677e-12	0.0	0.0	0.0	strict	jitter	jitter
+0	0.02	dense	0.0	0.0	0	5	i47	i47					strict	jitter	jitter
+0	0.02	operator	0.0	0.0	0	5	i47	i47					strict	jitter	jitter
+4	0.0	dense	0.021652025788714002	0.011001899010302352	1	5	i47	i47	3.0896951663805794e-12	0.0625	2.0816681711721685e-16	3.0531133177191805e-16	strict	jitter	jitter
+4	0.0	operator	0.02165202578871378	0.011001899010302019	1	5	i47	i47	3.089806188683042e-12	0.0625	2.0816681711721685e-16	3.0531133177191805e-16	strict	jitter	jitter
+4	0.02	dense	0.022127722217118617	0.013509493144990364	2	5	i47	i47					strict	jitter	jitter
+4	0.02	operator	0.022127722217118506	0.013509493144990087	2	5	i47	i47					strict	jitter	jitter
+24	0.0	dense	0.30958911436398834	0.27816420358935623	4	4	i56	i56	4.161865296836709e-12	0.375	1.3877787807814457e-16	1.1102230246251565e-16	strict	jitter	jitter
+24	0.0	operator	0.30958911436398856	0.2781642035893558	4	4	i56	i56	4.162198363744096e-12	0.375	1.3877787807814457e-16	1.1102230246251565e-16	strict	jitter	jitter
+24	0.02	dense	0.3142688070307888	0.2748045210247745	4	4	i56	i56					strict	jitter	jitter
+24	0.02	operator	0.31426880703078863	0.2748045210247734	4	4	i56	i56					strict	jitter	jitter

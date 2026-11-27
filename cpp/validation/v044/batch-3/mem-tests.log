@@ -1,0 +1,60 @@
+Internal ctest changing into directory: /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v044/audit-3/valgrind
+Test project /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v044/audit-3/valgrind
+      Start  1: core
+      Start  2: numerical_cli
+ 1/27 Test  #1: core .............................   Passed    7.15 sec
+      Start  3: solver_shift
+ 2/27 Test  #3: solver_shift .....................   Passed   11.23 sec
+      Start  4: nearpd_core
+ 3/27 Test  #4: nearpd_core ......................   Passed    3.64 sec
+      Start  5: nearpd_cli
+ 4/27 Test  #5: nearpd_cli .......................   Passed   68.10 sec
+      Start  6: nearpd_nested
+ 5/27 Test  #6: nearpd_nested ....................   Passed    9.00 sec
+      Start  7: output_failure
+ 6/27 Test  #7: output_failure ...................   Passed   22.59 sec
+      Start  8: solver_range
+ 7/27 Test  #8: solver_range .....................   Passed   32.38 sec
+      Start  9: io_limits
+ 8/27 Test  #9: io_limits ........................   Passed    3.56 sec
+      Start 10: concurrent_replay
+ 9/27 Test  #2: numerical_cli ....................   Passed  172.59 sec
+      Start 11: repeated_lifetime
+10/27 Test #11: repeated_lifetime ................   Passed   62.87 sec
+      Start 12: pcg_reml_math
+11/27 Test #12: pcg_reml_math ....................   Passed    9.03 sec
+      Start 13: pcg_cli
+12/27 Test #10: concurrent_replay ................   Passed   96.59 sec
+      Start 14: probe_replay
+13/27 Test #14: probe_replay .....................   Passed  147.79 sec
+      Start 15: reml_invariance
+14/27 Test #13: pcg_cli ..........................   Passed  206.06 sec
+      Start 16: omics_scaling
+15/27 Test #15: reml_invariance ..................   Passed   79.49 sec
+      Start 17: stochastic_faces
+16/27 Test #16: omics_scaling ....................   Passed   61.29 sec
+      Start 18: equivalent_design
+17/27 Test #17: stochastic_faces .................   Passed   76.63 sec
+      Start 19: score_units
+18/27 Test #18: equivalent_design ................   Passed   47.27 sec
+      Start 20: retry_budget
+19/27 Test #19: score_units ......................   Passed   19.62 sec
+      Start 21: stream_plan
+20/27 Test #20: retry_budget .....................   Passed   36.76 sec
+      Start 22: cache_versions
+21/27 Test #22: cache_versions ...................   Passed   24.97 sec
+      Start 23: interior_modes
+22/27 Test #23: interior_modes ...................   Passed   51.40 sec
+      Start 24: validation_population
+23/27 Test #24: validation_population ............   Passed   15.53 sec
+      Start 25: opposite_faces
+24/27 Test #21: stream_plan ......................   Passed  152.43 sec
+      Start 26: grm_orientation
+25/27 Test #25: opposite_faces ...................   Passed   63.39 sec
+      Start 27: score_prediction
+26/27 Test #27: score_prediction .................   Passed   22.09 sec
+27/27 Test #26: grm_orientation ..................   Passed   89.59 sec
+
+100% tests passed, 0 tests failed out of 27
+
+Total Test time (real) = 819.84 sec

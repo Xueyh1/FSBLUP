@@ -1,0 +1,16 @@
+initial HEAD and remote cpp b45012cdbcc7dc83580efd3152d1066195a45e80
+initial status ## dev/0.4.3 (clean)
+gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-15)
+clang version 22.1.8 (CentOS 22.1.8-1.el9)
+glibc 2.34
+Model name:                              Intel(R) Xeon(R) Silver 4216 CPU @ 2.10GHz
+Core(s) per socket:                      16
+Socket(s):                               2
+dee1d85213e1ecef0cb4d1d2d017d9f528c520f4ac40b57fe281a79d74f45b3f  ../../FSBLUP_0.4.3_Review_Replay.zip
+19411324bf0dae817adff13f32030df8ee834651dab1b8cd19f6865814abb78d  runs/v044/base/build/fsblup
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+blas	threads	peak_rss_kib	wall_seconds	weight_workers
+OpenBLAS 0.3.29 DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=128	1	31860	0.0031801080000000001	1
+Armadillo 11.4.2
+production snapshot 038623c0a814b7117d834d284c76a2790fe577d7
+7c1bddd2142b2e40bc440652fa99c8e44a6950edeba5b6813c2eafae5df1c342  final installed bin/fsblup

@@ -1,0 +1,5 @@
+trace	method	status	Vu	Ve
+exact	ai-reml	genetic-zero	0	0.666667
+hutchinson	ai-reml	genetic-zero	0	0.666667
+exact	em-reml	genetic-zero	0	0.666667
+hutchinson	em-reml	genetic-zero	0	0.666667

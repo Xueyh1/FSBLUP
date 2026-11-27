@@ -1,0 +1,13 @@
+missing_per_SNP_of_64	alpha	backend	max_candidate_abs_du	max_candidate_abs_dyhat	max_rank_change	top5_overlap	top_original	top_flipped	independent_legacy_max_err	max_abs_1_minus_p_minus_q	standard_max_abs_du	standard_max_abs_dyhat	pd_policy	action_original	action_flipped
+0	0.0	dense	0.0	0.0	0	5	i41	i41	1.56516466454093e-12	0.0	0.0	0.0	nearPD	jitter	jitter
+0	0.0	operator	0.0	0.0	0	5	i41	i41	1.564942619936005e-12	0.0	0.0	0.0	nearPD	jitter	jitter
+0	0.2	dense	0.0	0.0	0	5	i53	i53					nearPD	nearPD	nearPD
+0	0.2	operator	0.0	0.0	0	5	i53	i53					nearPD	nearPD	nearPD
+4	0.0	dense	0.09045831497015899	0.010501043873237581	0	5	i41	i41	3.4746788779571602e-12	0.0625	2.220446049250313e-16	2.220446049250313e-16	nearPD	jitter	jitter
+4	0.0	operator	0.09045831497015822	0.010501043873235583	0	5	i41	i41	3.4744568333522352e-12	0.0625	2.220446049250313e-16	2.220446049250313e-16	nearPD	jitter	jitter
+4	0.2	dense	0.665768593697037	0.5431734271530739	13	4	i43	i41					nearPD	nearPD	nearPD
+4	0.2	operator	0.6657685933613035	0.5431734268041453	13	4	i43	i41					nearPD	nearPD	nearPD
+24	0.0	dense	0.48545627399319824	0.31809659897407966	4	4	i43	i43	2.316924430090239e-12	0.375	3.3306690738754696e-16	3.608224830031759e-16	nearPD	jitter	jitter
+24	0.0	operator	0.4854562739934406	0.3180965989738899	4	4	i43	i43	2.0720092308579297e-12	0.375	3.3306690738754696e-16	3.608224830031759e-16	nearPD	jitter	jitter
+24	0.2	dense	0.7834210071771923	0.2611817011012669	3	5	i43	i43					nearPD	nearPD	nearPD
+24	0.2	operator	0.783421007227481	0.2611817013852886	3	5	i43	i43					nearPD	nearPD	nearPD

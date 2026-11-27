@@ -1,0 +1,5 @@
+pedigree	pedigree_N	train	fixed_columns	ancestral_N	budget_MiB	ancestral_temp_MiB	peak_rss_KiB	exit	status	feature_requested_rhs	reason
+short	29952	256	2	288	32	0.00439	32428	1		0	fsblup: final fit failed: stochastic precision insufficient: log-variance curvature
+short	29952	256	192	288	32	0.42188	32852	1		0	fsblup: final fit failed: stochastic precision insufficient: log-variance curvature
+lines	29952	256	2	29952	32	0.45703	38644	1		0	fsblup: final fit failed: stochastic precision insufficient: log-variance curvature
+lines	29952	256	192	29952	32	43.875	86316	0	approx-interior-local	0	""

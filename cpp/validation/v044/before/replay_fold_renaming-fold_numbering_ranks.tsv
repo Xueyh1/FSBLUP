@@ -1,0 +1,3 @@
+extra_budget	unphenotyped	common_scored	max_common_score_delta	max_abs_u_delta	top1_overlap	top5_overlap	top10_overlap
+0	640	9	0.0	0.0	1.0	1.0	1.0
+512	640	11	0.0	0.16404811069624503	0.8571428571428571	0.96875	0.921875

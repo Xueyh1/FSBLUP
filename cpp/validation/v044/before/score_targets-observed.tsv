@@ -1,0 +1,7 @@
+case	exit	selected_alpha	selected_beta	selection_score	oracle_yhat_alpha	oracle_yhat_beta	oracle_yhat_rmse	numerical_failures	origin_status	message
+base	0	0.25	0	0.89245712352724338	0.25	0.0	0.8910426789883652	0	evaluated	""
+shifted	0	1	0	100.06618465986568	0.25	0.0	0.891042678988365	0	evaluated	""
+shifted_adjusted	0	0.25	0	0.89245712352724338	0.25	0.0	0.891042678988365	0	evaluated	""
+aux_present	0	0.25	0	0.89245712352724338	0.25	0.0	0.8910426789883652	0	evaluated	""
+aux_missing	1									fsblup: expected finite number: NA
+pearson	0	1	0	0.12917038790149141	0.25	0.0	0.8910426789883652	1	fit_failed	alpha=0.000000 beta=0.000000 repeat=1 fold=1: constant predictions

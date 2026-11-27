@@ -1,0 +1,17 @@
+Fri Nov 27 22:14:53 CST 2026
+   CPUAlloc=34 CPUEfctv=64 CPUTot=64 CPULoad=31.17
+   RealMemory=500000 AllocMem=497070 FreeMem=187241 Sockets=2 Boards=1
+7c1bddd2142b2e40bc440652fa99c8e44a6950edeba5b6813c2eafae5df1c342  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v044/final/fsblup-0.4.4-linux-x86_64-glibc2.34/bin/fsblup
+d20efa91935865ec44da7b123f7adb8d50816e971a4b85cf0b1dcf65e6baa260  runs/pcg/wide150/A-150000-50000-9/cache/manifest
+694c258c9e4c77bc5888e27e692efa856298087df33b45b8fe576db66c556e19  runs/pcg/wide150/A-150000-50000-9/large.tsv
+6bba5336ed999a691817f9d492be4d4177f4308845cf8cbb00ea157c24dd4e31  runs/pcg/wide150/A-150000-50000-9/large-folds.tsv
+Fri Nov 27 22:32:44 CST 2026
+   CPUAlloc=34 CPUEfctv=64 CPUTot=64 CPULoad=30.50
+   RealMemory=500000 AllocMem=493056 FreeMem=186648 Sockets=2 Boards=1
+32868 PENDING 150G 1
+30646 RUNNING 200G 6
+31114 RUNNING 150G 2
+32841 RUNNING 130G 20
+33611 RUNNING 512M 2
+33613 RUNNING 512M 2
+33615 RUNNING 512M 2

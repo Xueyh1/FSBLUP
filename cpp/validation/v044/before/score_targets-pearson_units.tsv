@@ -1,0 +1,3 @@
+label	factor	exit	scored	alpha	beta	correlation	unique_valid_scores
+ordinary	1.0	0	14	1	0	0.12917038790149143	14
+large	1.5e+308	0	14	0	0.25	0	1

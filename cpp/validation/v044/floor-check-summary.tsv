@@ -1,0 +1,5 @@
+rotated	method	exit	status	Ve	independent_zero_ell	ell_minus_zero	half_floor_gain	half_floor_se
+False	ai-reml	0	approx-residual-floor	1.2921969118020986e-11	250.09931142001423	-4.833842325524529e-05	2.4169173570953717e-05	0
+False	em-reml	0	approx-residual-floor	1.2921969118020986e-11	250.09931142001423	-4.833842325524529e-05	2.4169173570953717e-05	0
+True	ai-reml	1	final fit failed: stochastic precision insufficient: probe budget exhausted	NA	250.37757777395083	NA	NA	NA
+True	em-reml	1	final fit failed: stochastic precision insufficient: probe budget exhausted	NA	250.37757777395083	NA	NA	NA

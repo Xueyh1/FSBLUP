@@ -1,0 +1,5 @@
+extra_budget	labels_swapped	weights_visited	weights_scored	alpha	beta	reserved	actual_probes	fold_attempts	total_latent_cor
+0	0	15	10	0.5	0.5	0	0	28	0.888090638693423
+0	1	15	10	0.5	0.5	0	0	28	0.888090638693423
+512	0	15	13	0.25	0.5	512	512	35	0.8915133591609445
+512	1	15	13	0.25	0.5	512	512	35	0.8915133591609445

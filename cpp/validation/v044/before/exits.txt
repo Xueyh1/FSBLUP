@@ -1,0 +1,7 @@
+allele_orientation 0
+allele_strict 0
+replay_opposite_faces 0
+replay_fold_renaming 0
+score_targets 0
+pedigree_panel 0
+audit_panel_targets 0

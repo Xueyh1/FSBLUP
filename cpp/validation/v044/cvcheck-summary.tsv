@@ -1,0 +1,5 @@
+budget	variant	scored	max_score_delta	alpha	beta	max_du	max_dyhat	attempts	consumed
+0	swapped	10	0.0	0.5	0.5	0.0	0.0	28	0
+0	permuted	10	0.0	0.5	0.5	8.26338997228504e-12	8.270162332735254e-12	28	0
+512	swapped	13	0.0	0.25	0.5	0.0	0.0	35	512
+512	permuted	13	0.0	0.25	0.5	2.666755705149626e-12	2.6709745526432016e-12	35	512

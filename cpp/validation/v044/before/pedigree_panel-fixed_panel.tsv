@@ -1,0 +1,5 @@
+pedigree	training	active_ancestors_including_train	nystrom_rank	budget_MiB	single_ancestral_temp_MiB	peak_rss_KiB	feature_panel_workspace_bytes	max_prediction_delta_vs_32MiB
+short	256	288	192	32	0.421875	31656	0	""
+short	256	288	192	128	0.421875	31652	0	0.0
+lines	256	29952	192	32	43.875	78748	0	""
+lines	256	29952	192	128	43.875	78744	0	0.0

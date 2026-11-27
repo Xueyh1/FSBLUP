@@ -1,6 +1,10 @@
-# fsblup 0.4.3
+# fsblup 0.4.4
 
 Linux 命令行工具，用于单性状、每个个体一条表型记录的融合核 BLUP。将候选个体保留在表型文件里，性状填 `NA`。在 `predictions.tsv` 中按 `role=candidate` 取其带 ID 的 `u` 和 `yhat`。未列入表型文件的系谱祖先可以参与构核。
+
+**0.4.4** 的 build 与 prepare 共享 SNP 统计、插补及中心化。默认 `--grm-method legacy-aghmatrix` 保留旧 R 数值；需要在有缺失时对等位基因剂量方向保持等价，可指定 `--grm-method vanraden-observed`。该方法仅用观测剂量估计每个位点的 p，q=1−p，缺失填 2p。两者都剔除超过一半缺失的位点，单态保留位点的分母贡献为零。缓存按写入时的规则解码；缺少方法声明的历史缓存视为 legacy。fit 使用缓存时可用同名参数核对其来源。外部预构建矩阵按给定数值使用。[数值与独立对照](VALIDATION.md)
+
+调参默认比较 `u`。预测原始表型可用 `--score-prediction yhat`，其中固定效应仅在该折训练集估计。`--score-col` 指定评分真值，缺失的评分标签从该次验证的指标中剔除，不改变训练成员。普通 K 折按成员 ID 规范化后执行，TSV 仍展示原折标签。时间或世代验证保留训练/验证方向。缓存用 `cache_usage.tsv` 分别报告特征和系谱传播的预算与实际面板。[资源与多世代选种对照](PERFORMANCE.md)
 
 **0.4.3** 默认对随机 AI/EM 的内部收敛点与可行边界都检查竞争解。原始似然、候选配对差、误差估计、额外 RHS 和 matvec 在 `reml_trace.tsv` 中，比较耗时在 `pcg_summary.tsv` 中。需要复现只检查边界的局部路径时显式使用 `--mode-policy local`，其内部解标为 `approx-interior-local`。全同胞等核在训练固定效应的误差对比空间判别可识别性。[独立数值验收](VALIDATION.md)
 
@@ -16,7 +20,7 @@ RMSE 的相对阈值仅使用可评分验证折。默认 `--search-policy neighb
 
 ## 直接运行
 
-发布包适用于 x86_64 Linux、glibc 2.34 及以上。解包后保留 `bin/` 和 `lib/` 的相对位置。程序、预测与调参均可在无 R 环境运行。程序在 CentOS Stream 9 构建，已在无 R 的 Red Hat UBI 9 Minimal 独立根文件系统（glibc 2.34）实测 nearPD 和多工作线程调参。以下命令在解包目录执行，输出目录使用新名字。源码树中可分别设置 `exe=build/fsblup` 和 `d=tests/data`。
+发布包适用于 x86_64 Linux、glibc 2.34 及以上。解包后保留 `bin/` 和 `lib/` 的相对位置。程序、预测与调参均可在无 R 环境运行。0.4.4 在 CentOS Stream 9 构建，已在无 R 的 Red Hat UBI 9 Minimal 独立根文件系统（glibc 2.34）实测 nearPD 和多工作线程调参。以下命令在解包目录执行，输出目录使用新名字。源码树中可分别设置 `exe=build/fsblup` 和 `d=tests/data`。
 
 ```bash
 exe=bin/fsblup
