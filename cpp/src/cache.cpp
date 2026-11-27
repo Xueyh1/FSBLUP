@@ -58,11 +58,13 @@ Weights ancestors(long parent, const std::vector<long> &sire,
   return result;
 }
 struct Moment {
-  size_t count[3]{}, missing = 0;
+  SnpCounts snps;
+  size_t missing = 0;
   OmicsMoment omics;
 };
 void pack_features(const fs::path &input, const fs::path &dir, string name,
-                   bool snp, bool fpkm, double cap, bool bits) {
+                   bool snp, bool fpkm, double cap, bool bits,
+                   GrmMethod method) {
   Ids ids, header;
   std::vector<Moment> moments;
   auto scan = [&](auto head, auto process) {
@@ -96,16 +98,13 @@ void pack_features(const fs::path &input, const fs::path &dir, string name,
         for (size_t j = 0; j < moments.size(); ++j) {
           auto &m = moments[j];
           double v = value(j);
-          if (std::isnan(v) || (snp && v == -9)) {
-            ++m.missing;
-            if (snp)
-              continue;
-            v = 0;
-          }
-          if (snp) {
-            require(v == 0 || v == 1 || v == 2, "invalid genotype");
-            ++m.count[int(v)];
-          } else {
+          if (snp)
+            m.snps.add(v);
+          else {
+            if (std::isnan(v)) {
+              ++m.missing;
+              v = 0;
+            }
             m.omics.add(v);
           }
         }
@@ -124,13 +123,12 @@ void pack_features(const fs::path &input, const fs::path &dir, string name,
       double fill = 0, mu = snp ? 0 : m.omics.center(), sd = 1, p = NAN,
              q = NAN;
       if (snp) {
-        retain = m.missing <= n / 2;
+        auto stats = m.snps.finish(method);
+        retain = stats.keep;
+        fill = stats.fill;
         if (retain) {
-          fill = (2. * m.count[2] + m.count[1]) / (n - m.missing);
-          if (fill == 0 || fill == 1 || fill == 2)
-            m.count[int(fill)] += m.missing;
-          p = (2. * m.count[2] + m.count[1]) / (2 * n);
-          q = (2. * m.count[0] + m.count[1]) / (2 * n);
+          p = stats.p;
+          q = stats.q;
           mu = 2 * p;
           denom += 2 * p * q;
         }
@@ -143,8 +141,9 @@ void pack_features(const fs::path &input, const fs::path &dir, string name,
         impute.push_back(fill);
         center.push_back(mu);
       }
-      out << field(header[j + 1]) << '\t' << retain << '\t' << m.missing << '\t'
-          << fill << '\t' << mu << '\t' << sd << '\t' << p << '\t' << q << '\n';
+      out << field(header[j + 1]) << '\t' << retain << '\t'
+          << (snp ? m.snps.missing : m.missing) << '\t' << fill << '\t' << mu
+          << '\t' << sd << '\t' << p << '\t' << q << '\n';
     }
   });
   if (!snp)
@@ -170,7 +169,7 @@ void pack_features(const fs::path &input, const fs::path &dir, string name,
                codes[j / 4] |= (std::isnan(v) ? 3 : int(v)) << (2 * (j % 4));
              if (std::isnan(v) || (snp && v == -9))
                v = impute[j];
-             v = snp ? (v - center[j]) / normalization
+             v = snp ? centered_snp(v, impute[j], center[j]) / normalization
                      : moments[keep[j]].omics.standardized(v) / normalization;
              if (!std::isfinite(v))
                throw std::runtime_error("nonfinite standardized feature");
@@ -194,7 +193,10 @@ void pack_features(const fs::path &input, const fs::path &dir, string name,
   });
   write_file(dir / (name + ".shape"), [&](auto &f) {
     f << n << ' ' << keep.size() << ' ' << denom << ' '
-      << (bits ? "2bit" : "f64") << '\n';
+      << (bits ? "2bit" : "f64");
+    if (snp)
+      f << " " << grm_name(method);
+    f << '\n';
   });
 }
 const std::vector<string> files = {
@@ -270,6 +272,9 @@ FeatureFile load_features(const fs::path &dir, string layer, double cap) {
           "invalid cache shape");
   string codec = "f64";
   shape >> codec;
+  string method;
+  if (layer == "G" && shape >> method)
+    f.method = grm_method(method);
   require(codec == "f64" || (codec == "2bit" && layer == "G"),
           "invalid cache codec");
   f.stride = codec == "2bit" ? (f.columns + 3) / 4 : f.columns * 8;
@@ -295,8 +300,8 @@ FeatureFile load_features(const fs::path &dir, string layer, double cap) {
           require(row[keep] == "1" && j < f.columns, "invalid SNP dictionary");
           double fill = number(row[impute]), mu = number(row[center]);
           for (size_t k = 0; k < 4; ++k)
-            f.lookup(k, j) =
-                ((k == 3 ? fill : double(k)) - mu) / std::sqrt(denom);
+            f.lookup(k, j) = centered_snp(k == 3 ? NAN : double(k), fill, mu) /
+                             std::sqrt(denom);
           ++j;
         });
     require(j == f.columns, "incomplete SNP dictionary");
@@ -543,7 +548,7 @@ mat FeatureFile::apply(const mat &x, size_t block, CacheIO &io,
 }
 void prepare_cache(const fs::path &pedigree, const fs::path &snp,
                    const fs::path &omics, bool fpkm, const fs::path &dir,
-                   double cap, bool two_bit) {
+                   double cap, bool two_bit, GrmMethod method) {
   require(cap > 0, "positive memory budget required");
   auto orig = std::vector<fs::path>{pedigree, snp, omics};
   std::vector<string> hashes;
@@ -571,14 +576,14 @@ void prepare_cache(const fs::path &pedigree, const fs::path &snp,
       f << field(op.ids[i]) << '\t' << op.sire[i] << '\t' << op.dam[i] << '\t'
         << op.d[i] << '\t' << op.diag[i] << '\n';
   });
-  pack_features(snp, dir, "G", true, false, cap, two_bit);
-  pack_features(omics, dir, "O", false, fpkm, cap, false);
+  pack_features(snp, dir, "G", true, false, cap, two_bit, method);
+  pack_features(omics, dir, "O", false, fpkm, cap, false, method);
   write_file(dir / "sources.tsv", [&](auto &f) {
-    f << "path\tsha256\tomics_type\n";
+    f << "path\tsha256\tomics_type\tgrm_method\n";
     for (size_t i = 0; i < orig.size(); ++i) {
       require(digest(orig[i]) == hashes[i], "source changed during prepare");
       f << field(orig[i].string()) << '\t' << hashes[i] << '\t'
-        << (fpkm ? "fpkm" : "generic") << '\n';
+        << (fpkm ? "fpkm" : "generic") << '\t' << grm_name(method) << '\n';
     }
   });
   write_file(dir / "manifest", [&](auto &f) {
@@ -591,6 +596,13 @@ void prepare_cache(const fs::path &pedigree, const fs::path &snp,
 Cache::Cache(const fs::path &dir, double cap)
     : ped(load_pedigree(dir, cap, verified_bytes)),
       g(load_features(dir, "G", cap)), o(load_features(dir, "O", cap)) {
+  auto sources = read_table(dir / "sources.tsv");
+  if (std::find(sources.header.begin(), sources.header.end(), "grm_method") !=
+      sources.header.end())
+    for (const auto &m : sources.column("grm_method"))
+      require(grm_method(m) == g.method, "inconsistent cached GRM method");
+  else
+    require(g.method == GrmMethod::legacy, "missing cache GRM provenance");
   coverage = Layers{{ped.ids, {}}, {g.ids, {}}, {o.ids, {}}}.mode();
 }
 Layers Cache::materialize(double cap) {

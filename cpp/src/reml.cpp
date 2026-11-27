@@ -15,7 +15,7 @@ Derivatives reml_derivatives(const Contrast &c, double g, double e) {
                    {off, arma::accu(energy)}}};
 }
 Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
-                         const FitOptions &o, FitAudit &audit) {
+                         const FitOptions &o, FitAudit &audit, bool spd) {
   auto evaluate = [&](double a, double b) {
     ++audit.trials;
     return reml_derivatives(c, a, b);
@@ -41,7 +41,7 @@ Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
       boundary.push_back({a, b, d.lik, name});
   };
   face(0, scale, 0, "genetic-zero");
-  if (c.eigen.min() > 0)
+  if (spd && c.eigen.min() > 0)
     face(arma::mean(arma::square(c.z) / c.eigen), 0, 1, "residual-zero");
   auto best_face = [&]() {
     return *std::max_element(boundary.begin(), boundary.end(),
@@ -153,7 +153,8 @@ Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
       auto b = best_face();
       if (b.lik >= interior_bound - 1e-12 &&
           b.lik >= d.lik - 64 * arma::datum::eps * (1 + std::abs(d.lik)) &&
-          ((b.g == 0 && d.score[0] < 0) || (b.e == 0 && d.score[1] < 0))) {
+          (boundary.size() > 1 || (b.g == 0 && d.score[0] < 0) ||
+           (b.e == 0 && d.score[1] < 0))) {
         audit.updates = it + 1;
         record("active-set", 0, 0, 0);
         auto f = evaluate(b.g, b.e);
@@ -175,7 +176,8 @@ Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
       condition = arma::rcond(ai);
       if (condition < 1e-14 ||
           !arma::solve(delta, ai, s, arma::solve_opts::no_approx)) {
-        if (!boundary.empty() && best_face().lik >= d.lik)
+        if (!boundary.empty() &&
+            best_face().lik >= std::max(d.lik, interior_bound - 1e-12))
           return accept_face();
         record("singular-information", 0, 0, condition);
         throw std::runtime_error("ai-reml singular average information, rank=" +
@@ -201,8 +203,8 @@ Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
     int bt = 0;
     for (; bt <= o.max_backtracks; ++bt, step *= .5) {
       double ng = g + step * delta[0], ne = e + step * delta[1];
-      if (ng >= 0 && ne >= 0 && ng + ne > 0 && (ne > 0 || c.eigen.min() > 0) &&
-          std::isfinite(ng + ne)) {
+      if (ng >= 0 && ne >= 0 && ng + ne > 0 &&
+          (ne > 0 || (spd && c.eigen.min() > 0)) && std::isfinite(ng + ne)) {
         auto trial = evaluate(ng, ne);
         if (trial.lik >= d.lik - 32 * arma::datum::eps * (1 + std::abs(d.lik)))
           break;

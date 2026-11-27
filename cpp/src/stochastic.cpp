@@ -604,6 +604,96 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
       return {part, part, zero_lik, "unidentifiable;lambda=1"};
     }
   }
+  // A small full-rank certificate permits an actual zero-residual face.
+  // For larger operators compare a strictly positive ray instead. Never
+  // infer nonsingularity from a collection of Ritz values.
+  bool checked_spd = false, certified_spd = false;
+  double endpoint_g = 0;
+  auto residual_candidate = [&](const vec &incumbent,
+                                int iteration) -> std::optional<Estimates> {
+    if (!checked_spd && x.n_rows <= 64) {
+      mat dense(x.n_rows, x.n_rows);
+      for (size_t j = 0; j < x.n_rows; ++j) {
+        vec unit(x.n_rows, arma::fill::zeros);
+        unit[j] = 1;
+        dense.col(j) = k.apply(unit);
+        ++a.matvec;
+      }
+      mat l;
+      certified_spd = arma::chol(l, dense) &&
+                      arma::rcond(l) > std::sqrt(x.n_rows * arma::datum::eps);
+      if (certified_spd) {
+        Contrast c;
+        residual_spectrum(dense, x, y, c.eigen, c.z);
+        certified_spd = c.eigen.min() > 0;
+        if (certified_spd) {
+          endpoint_g = arma::mean(arma::square(c.z) / c.eigen);
+          auto face = reml_derivatives(c, endpoint_g, 0);
+          if (face.score[1] * scale / df > o.score_tol)
+            endpoint_g = 0;
+        }
+      }
+      checked_spd = true;
+    }
+    if (checked_spd && (!certified_spd || endpoint_g == 0))
+      return std::nullopt;
+    double rg = certified_spd ? endpoint_g : scale / km,
+           re = certified_spd ? 0 : floor;
+    auto before = a.matvec;
+    auto st = evaluate(probes, x, y, rg, re, count, false, true);
+    double factor = st.ypy / df;
+    rg *= factor;
+    re *= factor;
+    vec ell =
+        st.lik + .5 * (design_logdet + st.ypy - df - df * std::log(factor));
+    vec diff = ell - incumbent;
+    double gain = arma::mean(diff),
+           se = arma::stddev(diff) / std::sqrt(double(count));
+    require(ell.is_finite(),
+            "stochastic precision insufficient: residual endpoint likelihood");
+    auto &step = a.steps.emplace_back(Iteration{
+        iteration, 0, rg, re, arma::mean(ell), NAN, NAN, 0, 0,
+        certified_spd ? "residual-endpoint-check" : "positive-floor-check",
+        count, se, st.depth});
+    step.face_gain = gain;
+    step.face_matvec = a.matvec - before;
+    double error = 3.5 * se + st.depth * x.n_rows +
+                   64 * arma::datum::eps * (1 + std::abs(arma::mean(ell)));
+    if (gain < -error)
+      return std::nullopt;
+    if (gain <= error || st.depth > o.slq_tol)
+      throw ProbeExhausted(
+          "stochastic precision insufficient: competing variance boundaries");
+    if (!certified_spd) {
+      auto nearer = evaluate(probes, x, y, rg, .5 * re, count, false, true);
+      vec change = nearer.lik + .5 * design_logdet - ell;
+      double drift = arma::mean(change),
+             drift_se = arma::stddev(change) / std::sqrt(double(count));
+      a.steps.push_back({iteration, 0, rg, .5 * re,
+                         arma::mean(nearer.lik) + .5 * design_logdet, NAN, NAN,
+                         0, 0, "positive-floor-sensitivity", count, drift_se,
+                         nearer.depth});
+      a.steps.back().face_gain = drift;
+      if (!change.is_finite() ||
+          std::abs(drift) + 3.5 * drift_se +
+                  (nearer.depth + st.depth) * x.n_rows >
+              o.slq_tol * x.n_rows +
+                  o.score_tol * (1 + std::abs(arma::mean(ell))))
+        throw ProbeExhausted("stochastic precision insufficient: positive "
+                             "residual floor sensitivity");
+    }
+    // The feasible face still has to beat credible interior rays.
+    auto interior = compare_candidates(probes, x, y, ell, scale, km, count,
+                                       iteration, design_logdet, st.depth);
+    if (std::isfinite(interior.gain))
+      return Estimates{interior.g, interior.e, arma::mean(ell) + interior.gain,
+                       "interior-restart"};
+    if (interior.unresolved)
+      throw ProbeExhausted(
+          "stochastic precision insufficient: unresolved residual boundary");
+    return Estimates{rg, re, arma::mean(ell),
+                     certified_spd ? "residual-zero" : "approx-residual-floor"};
+  };
   unsigned interior_restarts = 0;
   bool restarted = false;
   int it = 0;
@@ -620,8 +710,50 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
     bool boundary_g = g == 0, boundary_e = e <= floor;
     vec se = .5 * vec{a.trace_se_g, a.trace_se_e} % units / df / 1.;
     const bool zero_kkt = zero_score * units[0] / df < -o.score_tol;
+    // Multiplicative EM can approach a face very slowly from a nearly
+    // zero initial component. Check a certified endpoint before that drift.
+    if (it == 0 && !restarted && x.n_rows <= 64 &&
+        (o.compare_interiors || std::min(km * g, e) < 1e-4 * (km * g + e))) {
+      vec benchmark = cur.lik + .5 * design_logdet;
+      if (zero_kkt && zero_lik > lik)
+        benchmark.fill(zero_lik);
+      try {
+        if (auto winner = residual_candidate(benchmark, it)) {
+          a.steps.push_back({it, 0, winner->g, winner->e, winner->lik, NAN, NAN,
+                             0, 0, winner->status, count});
+          if (winner->status != "interior-restart")
+            return *winner;
+          g = winner->g;
+          e = winner->e;
+          restarted = true;
+          continue;
+        }
+      } catch (const ProbeExhausted &) {
+        if (count >= o.max_probes)
+          throw;
+        count = std::min(2 * count, o.max_probes);
+        continue;
+      }
+    }
     if (zero_kkt && cur.score[0] < 0 && zero_lik >= lik && !restarted) {
       vec face_lik(count, arma::fill::value(zero_lik));
+      try {
+        if (auto winner = residual_candidate(face_lik, it)) {
+          a.steps.push_back({it, 0, winner->g, winner->e, winner->lik, NAN, NAN,
+                             0, 0, winner->status, count});
+          if (winner->status != "interior-restart")
+            return *winner;
+          g = winner->g;
+          e = winner->e;
+          restarted = true;
+          continue;
+        }
+      } catch (const ProbeExhausted &) {
+        if (count >= o.max_probes)
+          throw;
+        count = std::min(count * 2, o.max_probes);
+        continue;
+      }
       auto best = compare_candidates(probes, x, y, face_lik, scale, km, count,
                                      it, design_logdet);
       if (std::isfinite(best.gain)) {
@@ -741,6 +873,36 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
                     o.score_tol,
                 "stochastic precision insufficient: SLQ derivative vs PCG; "
                 "increase --slq-depth");
+      }
+      if (boundary_g || boundary_e ||
+          (o.compare_interiors && zero_kkt && x.n_rows <= 64)) {
+        vec competitor(count, arma::fill::value(zero_lik));
+        if (!boundary_g && !boundary_e)
+          competitor = cur.lik + .5 * design_logdet;
+        try {
+          if (auto winner = residual_candidate(competitor, it)) {
+            if (winner->status != "interior-restart") {
+              a.steps.push_back({it, 0, winner->g, winner->e, winner->lik, NAN,
+                                 NAN, 0, 0, winner->status, count});
+              return *winner;
+            }
+            if (!restarted) {
+              g = winner->g;
+              e = winner->e;
+              restarted = true;
+              continue;
+            }
+          }
+        } catch (const ProbeExhausted &) {
+          more();
+          continue;
+        }
+        if (boundary_e && zero_kkt && zero_lik > lik) {
+          g = 0;
+          e = scale;
+          restarted = false;
+          continue;
+        }
       }
       if (boundary_g || boundary_e) {
         auto best =

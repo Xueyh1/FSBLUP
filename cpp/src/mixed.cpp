@@ -7,6 +7,8 @@ double solver_workspace(size_t n, size_t targets, size_t p,
   if (o.preconditioner == "nystrom")
     work += 48. * n * std::min(double(n), double(o.rank));
   if (o.trace == "hutchinson") {
+    if (n <= 64)
+      work += 96. * n * n;
     if (o.compare_interiors && p > 1 && n <= 128 && n > p && n - p <= 32 &&
         n - p < p)
       work += 48. * n * n;
@@ -122,12 +124,11 @@ Model fit_operator(const TrainKernel &input, const mat &training,
       Contrast c;
       mat dense = kernel.dense();
       residual_spectrum(dense, xt, yt, c.eigen, c.z);
-      est = estimate_exact(c, n, g0, e0, o, audit);
-      if (est.e == 0) {
-        mat L;
-        require(arma::chol(L, dense),
-                "residual-zero boundary requires SPD training covariance");
-      }
+      mat L;
+      est =
+          estimate_exact(c, n, g0, e0, o, audit,
+                         arma::chol(L, dense) &&
+                             arma::rcond(L) > std::sqrt(n * arma::datum::eps));
     }
     g = est.g;
     e = est.e;

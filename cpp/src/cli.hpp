@@ -22,7 +22,7 @@ struct Options {
     std::set<string> allowed = {"out",      "threads",   "memory-mb",
                                 "log-file", "log-level", "log-every"};
     if (cmd == "build" || cmd == "prepare")
-      allowed.insert({"ped", "snp", "omics", "omics-type"});
+      allowed.insert({"ped", "snp", "omics", "omics-type", "grm-method"});
     else {
       allowed.insert({"A", "G", "O", "alpha", "beta", "pd-policy"});
       if (cmd == "fit")

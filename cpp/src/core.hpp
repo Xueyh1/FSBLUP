@@ -1,6 +1,7 @@
 #pragma once
 #include "model.hpp"
 #include "near_pd.hpp"
+#include "snp.hpp"
 #include <armadillo>
 #include <filesystem>
 #include <functional>
@@ -111,7 +112,7 @@ struct Features {
 };
 void symmetrize(mat &k, double scale);
 Kernel pedigree(const Ids &, const Ids &, const Ids &, double memory_mb);
-Features genomic(mat);
+Features genomic(mat, GrmMethod method = GrmMethod::legacy);
 Features omics(mat, bool fpkm);
 struct Model {
   vec b, u, yhat;

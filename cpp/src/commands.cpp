@@ -234,10 +234,11 @@ void save_ids(const fs::path &p, const Ids &ids) {
   });
 }
 Kernel raw_features(const fs::path &p, bool snp, bool fpkm, double cap,
-                    Features &qc, Timing &tm) {
+                    Features &qc, Timing &tm,
+                    GrmMethod method = GrmMethod::legacy) {
   auto features = read_features(p, cap);
   tm.mark(snp ? "read_snp" : "read_omics");
-  qc = snp ? genomic(std::move(features.values))
+  qc = snp ? genomic(std::move(features.values), method)
            : omics(std::move(features.values), fpkm);
   return {std::move(features.ids), std::move(qc.k)};
 }
@@ -252,7 +253,13 @@ void build(const Options &opt, const fs::path &dir, double cap, Timing &tm) {
   Features gq, oq;
   auto type = opt.get("omics-type", "generic");
   require(type == "generic" || type == "fpkm", "unknown omics type");
-  auto g = raw_features(opt.get("snp"), true, false, cap, gq, tm);
+  auto g = raw_features(opt.get("snp"), true, false, cap, gq, tm,
+                        grm_method(opt.get("grm-method", "legacy-aghmatrix")));
+  write_file(dir / "grm.tsv", [&](auto &f) {
+    f << "method\tretained\tfiltered\timputed\n"
+      << opt.get("grm-method", "legacy-aghmatrix") << '\t' << gq.kept << '\t'
+      << gq.filtered << '\t' << gq.imputed << '\n';
+  });
   tm.mark("genomic");
   tm.times.emplace_back("G_preprocess",
                         tm.times.back().second - gq.gram_seconds);
@@ -793,7 +800,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     auto format = opt.get("snp-format", "f64");
     require(format == "f64" || format == "2bit", "invalid --snp-format");
     prepare_cache(opt.get("ped"), opt.get("snp"), opt.get("omics"),
-                  type == "fpkm", dir, cap, format == "2bit");
+                  type == "fpkm", dir, cap, format == "2bit",
+                  grm_method(opt.get("grm-method", "legacy-aghmatrix")));
     tm.mark("prepare");
     return;
   }
@@ -906,7 +914,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
              "bytes\ttraining_bytes\tcross_bytes\trequested_"
              "backend\tcertification_backend\tfallback_reason\tcertification_"
              "mib\tplanned_panel\trequested_rhs\tactual_panel\tpanel_workspace_"
-             "bytes\trhs_split_calls\trhs_split_reason\tmax_coefficient_bytes\n"
+             "bytes\trhs_split_calls\trhs_split_reason\tmax_coefficient_"
+             "bytes\tgrm_method\n"
           << mode << '\t' << (use_op ? "operator" : "dense") << '\t'
           << cache->io.bytes.load() << '\t' << cache->io.reads.load() << '\t'
           << cache->io.read_ns.load() * 1e-9 << '\t'
@@ -932,7 +941,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
           << cache->io.peak_temporary_bytes.load() << '\t'
           << cache->io.split_calls.load() << '\t'
           << (cache->io.split_calls.load() ? "workspace budget" : "none")
-          << '\t' << cache->io.coefficient_bytes.load();
+          << '\t' << cache->io.coefficient_bytes.load() << '\t'
+          << grm_name(cache->g.method);
         f << '\n';
       });
   };

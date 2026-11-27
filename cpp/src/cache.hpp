@@ -21,6 +21,7 @@ struct FeatureFile {
   fs::path path;
   Ids ids;
   size_t columns;
+  GrmMethod method = GrmMethod::legacy;
   vec diag;
   mat lookup;
   size_t stride = 0;
@@ -77,7 +78,8 @@ struct Cache {
 };
 void prepare_cache(const fs::path &ped, const fs::path &snp,
                    const fs::path &omics, bool fpkm, const fs::path &dir,
-                   double cap, bool two_bit = false);
+                   double cap, bool two_bit = false,
+                   GrmMethod method = GrmMethod::legacy);
 void scan_genotypes(
     const fs::path &, const std::function<void(const Ids &)> &,
     const std::function<void(const string &, const std::vector<uint8_t> &)> &);

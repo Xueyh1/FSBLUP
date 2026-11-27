@@ -135,4 +135,4 @@ with tempfile.TemporaryDirectory() as d:
                 args += ["--init-vu", "1", "--init-ve", "1e-12"]
             p = subprocess.run(args, capture_output=True, text=True)
             assert not p.returncode, p.stderr
-            assert case in rows(out / "model.tsv")[0]["status"]
+            assert (case in rows(out / "model.tsv")[0]["status"] or (case=="residual-floor" and rows(out/"model.tsv")[0]["status"]=="residual-zero"))

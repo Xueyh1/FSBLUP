@@ -97,36 +97,25 @@ void feature_gram(mat &x, Features &out, double denominator) {
           .count();
 }
 } // namespace
-Features genomic(mat x) {
+Features genomic(mat x, GrmMethod method) {
   Features out;
   double denom = 0;
   for (size_t j = 0; j < x.n_cols; ++j) {
     const double *src = x.colptr(j);
-    size_t count[3] = {}, miss = 0;
-    for (size_t i = 0; i < x.n_rows; ++i) {
-      double v = src[i];
-      if (std::isnan(v) || v == -9)
-        ++miss;
-      else if (v == 0 || v == 1 || v == 2)
-        ++count[static_cast<int>(v)];
-      else
-        throw std::runtime_error("genotypes must be 0, 1, 2, NA or -9");
-    }
-    if (miss > x.n_rows / 2) {
+    SnpCounts counts;
+    for (size_t i = 0; i < x.n_rows; ++i)
+      counts.add(src[i]);
+    auto stats = counts.finish(method);
+    if (!stats.keep) {
       ++out.filtered;
       continue;
     }
-    double mean = (2. * count[2] + count[1]) / (x.n_rows - miss);
-    if (mean == 0 || mean == 1 || mean == 2)
-      count[static_cast<int>(mean)] += miss;
-    double p = (2. * count[2] + count[1]) / (2 * x.n_rows),
-           q = (2. * count[0] + count[1]) / (2 * x.n_rows);
-    denom += 2 * p * q;
-    out.imputed += miss;
+    denom += 2 * stats.p * stats.q;
+    out.imputed += counts.missing;
     double *dest = x.colptr(out.kept++);
     for (size_t i = 0; i < x.n_rows; ++i) {
       const double v = src[i];
-      dest[i] = ((std::isnan(v) || v == -9) ? mean : v) - 2 * p;
+      dest[i] = centered_snp(v, stats.fill, 2 * stats.p);
     }
   }
   require(out.kept && denom > 0, "no usable genomic denominator");

@@ -77,5 +77,5 @@ Estimates estimate_stochastic(const TrainKernel &, const arma::mat &,
                               const arma::vec &, double, double,
                               const FitOptions &, FitAudit &);
 Estimates estimate_exact(const Contrast &, size_t n, double g, double e,
-                         const FitOptions &, FitAudit &);
+                         const FitOptions &, FitAudit &, bool spd = true);
 } // namespace fsb
