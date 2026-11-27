@@ -2,6 +2,7 @@
 #include "core.hpp"
 #include <atomic>
 namespace fsb {
+struct CacheIO;
 struct PedigreeOperator {
   Ids ids;
   std::vector<long> sire, dam;
@@ -9,11 +10,16 @@ struct PedigreeOperator {
   PedigreeOperator() = default;
   explicit PedigreeOperator(const Table &);
   mat apply(mat x) const;
-  std::function<mat(const mat &)> restricted(const uvec &rows) const;
+  std::function<mat(const mat &)>
+  restricted(const uvec &rows, double available_bytes = INFINITY,
+             CacheIO *io = nullptr, const uvec *local_train = nullptr) const;
 };
 struct CacheIO {
+  std::atomic<size_t> ped_ancestors{0}, ped_request{0}, ped_width{0},
+      ped_bytes{0}, ped_splits{0};
   std::atomic<size_t> requested_rhs{0}, actual_panel{0}, planned_panel{0},
       peak_temporary_bytes{0}, split_calls{0}, coefficient_bytes{0};
+  std::atomic<uint64_t> pedigree_ns{0}, pedigree_rhs{0};
   std::atomic<uint64_t> phase_bytes[4]{};
   std::atomic<uint64_t> bytes{0}, reads{0}, read_ns{0}, decode_ns{0};
 };
@@ -57,7 +63,7 @@ struct PopulationKernel {
   std::function<ProductPair(const uvec &, const uvec &, const uvec &, double,
                             size_t)>
       common_products;
-  size_t active_count = 0;
+  size_t active_count = 0, pedigree_bound = 0;
   string certification = "operator", fallback_reason = "";
   double certification_mib = 0;
   TrainKernel restrict(const Ids &targets, const uvec &train, double cap,

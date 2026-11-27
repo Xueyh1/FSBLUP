@@ -386,31 +386,55 @@ PedigreeOperator::PedigreeOperator(const Table &input) {
   }
   require(ids.size() == n, "cycle in pedigree");
 }
-mat PedigreeOperator::apply(mat x) const {
-  for (size_t col = 0; col < x.n_cols; ++col) {
-    auto v = x.colptr(col);
-    for (size_t i = ids.size(); i-- > 0;) {
-      double h = .5 * v[i];
-      if (sire[i] >= 0)
-        v[sire[i]] += h;
-      if (dam[i] >= 0)
-        v[dam[i]] += h;
-    }
-    for (size_t i = 0; i < ids.size(); ++i) {
-      v[i] *= d[i];
-      if (sire[i] >= 0)
-        v[i] += .5 * v[sire[i]];
-      if (dam[i] >= 0)
-        v[i] += .5 * v[dam[i]];
-    }
+namespace {
+void propagate(double *p, const std::vector<long> &sire,
+               const std::vector<long> &dam, const vec &d) {
+  for (size_t i = d.n_elem; i-- > 0;) {
+    double h = .5 * p[i];
+    if (sire[i] >= 0)
+      p[sire[i]] += h;
+    if (dam[i] >= 0)
+      p[dam[i]] += h;
   }
+  for (size_t i = 0; i < d.n_elem; ++i) {
+    p[i] *= d[i];
+    if (sire[i] >= 0)
+      p[i] += .5 * p[sire[i]];
+    if (dam[i] >= 0)
+      p[i] += .5 * p[dam[i]];
+  }
+}
+struct Ancestors {
+  std::vector<long> sire, dam;
+  vec d;
+  uvec rows, input;
+};
+size_t ancestor_width(size_t n, size_t rows, size_t rhs, double available) {
+  if (!rhs)
+    return 1;
+  // Conversion before multiplication avoids wraparound; charge full caller
+  // matrices, layer sums and the output separately from the ancestor panel.
+  double fixed = 8. * 5 * double(rows) * rhs;
+  double column = 8. * double(n);
+  if (available < fixed + column)
+    throw CertificationUnavailable(
+        "pedigree product needs at least " +
+        std::to_string((fixed + column) / 1048576.) +
+        " MiB for one column, available " +
+        std::to_string(available / 1048576.) +
+        " MiB; raise --memory-mb or reduce RHS rank");
+  return size_t(
+      std::min(double(rhs), std::floor((available - fixed) / column)));
+}
+} // namespace
+mat PedigreeOperator::apply(mat x) const {
+  for (size_t j = 0; j < x.n_cols; ++j)
+    propagate(x.colptr(j), sire, dam, d);
   return x;
 }
 std::function<mat(const mat &)>
-PedigreeOperator::restricted(const uvec &rows) const {
-  if (rows.n_elem == ids.size() &&
-      arma::all(rows == arma::regspace<uvec>(0, ids.size() - 1)))
-    return [this](const mat &v) { return apply(v); };
+PedigreeOperator::restricted(const uvec &rows, double available, CacheIO *io,
+                             const uvec *local_train) const {
   std::vector<long> index(ids.size(), -1);
   for (auto j : rows)
     index[j] = 0;
@@ -435,28 +459,45 @@ PedigreeOperator::restricted(const uvec &rows) const {
   uvec ix(rows.n_elem);
   for (size_t j = 0; j < rows.n_elem; ++j)
     ix[j] = index[rows[j]];
-  return [ix, ss = std::move(ss), dd = std::move(dd),
-          var = std::move(var)](const mat &v) -> mat {
-    mat z(ss.size(), v.n_cols, arma::fill::zeros);
-    z.rows(ix) = v;
-    for (size_t c = 0; c < v.n_cols; ++c) {
-      auto p = z.colptr(c);
-      for (size_t i = ss.size(); i-- > 0;) {
-        double h = p[i] / 2;
-        if (ss[i] >= 0)
-          p[ss[i]] += h;
-        if (dd[i] >= 0)
-          p[dd[i]] += h;
-      }
-      for (size_t i = 0; i < ss.size(); ++i) {
-        p[i] *= var[i];
-        if (ss[i] >= 0)
-          p[i] += .5 * p[ss[i]];
-        if (dd[i] >= 0)
-          p[i] += .5 * p[dd[i]];
-      }
+  uvec input = local_train ? ix.elem(*local_train) : ix;
+  auto closure = std::make_shared<const Ancestors>(Ancestors{
+      std::move(ss), std::move(dd), vec(var), std::move(ix), std::move(input)});
+  return [closure, available, io](const mat &v) -> mat {
+    auto started = std::chrono::steady_clock::now();
+    const auto &a = *closure;
+    size_t n = a.d.n_elem;
+    require(v.n_rows == a.input.n_elem, "pedigree RHS ID count");
+    size_t width = ancestor_width(n, std::max(v.n_rows, a.rows.n_elem),
+                                  v.n_cols, available);
+    require(!n || width <=
+                      std::numeric_limits<size_t>::max() / sizeof(double) / n,
+            "pedigree panel size overflow");
+    if (io) {
+      record_max(io->ped_ancestors, n);
+      record_max(io->ped_request, v.n_cols);
+      record_max(io->ped_width, std::min(width, size_t(v.n_cols)));
+      record_max(io->ped_bytes, n * width * sizeof(double));
+      if (width < v.n_cols)
+        ++io->ped_splits;
     }
-    return z.rows(ix);
+    mat out(a.rows.n_elem, v.n_cols);
+    for (size_t j = 0; j < v.n_cols; j += width) {
+      size_t count = std::min(width, size_t(v.n_cols) - j);
+      mat z(n, count, arma::fill::zeros);
+      z.rows(a.input) = v.cols(j, j + count - 1);
+      for (size_t c = 0; c < count; ++c)
+        propagate(z.colptr(c), a.sire, a.dam, a.d);
+      out.cols(j, j + count - 1) = z.rows(a.rows);
+    }
+    if (io) {
+      io->pedigree_ns.fetch_add(
+          std::chrono::duration_cast<std::chrono::nanoseconds>(
+              std::chrono::steady_clock::now() - started)
+              .count(),
+          std::memory_order_relaxed);
+      io->pedigree_rhs.fetch_add(v.n_cols, std::memory_order_relaxed);
+    }
+    return out;
   };
 }
 void FeatureFile::read(std::ifstream &f, size_t rows, double *dest,
@@ -782,14 +823,26 @@ TrainKernel PopulationKernel::restrict(const Ids &targets, const uvec &train,
     training = std::move(pair.train);
     cross = std::move(pair.cross);
   } else {
-    training = train_apply ? train_apply(tr, cap - solver_mib)
-                           : subset_apply(ids.size(), tr, apply);
-    cross = [fn = apply, ix, tr, n = ids.size()](const mat &x) -> mat {
-      mat z(n, x.n_cols, arma::fill::zeros);
-      z.rows(tr) = x;
-      mat res = fn(z);
-      return res.rows(ix);
+    auto subset = [fn = apply, tr, n = ids.size(), ancestor = pedigree_bound,
+                   space = (cap - solver_mib) * 1048576.](uvec rows) {
+      return [=](const mat &x) -> mat {
+        size_t width = ancestor_width(
+            8 * n + ancestor, std::max(size_t(x.n_rows), size_t(rows.n_elem)),
+            x.n_cols, space);
+        mat out(rows.n_elem, x.n_cols);
+        for (size_t j = 0; j < x.n_cols; j += width) {
+          size_t last = std::min(j + width, size_t(x.n_cols)) - 1;
+          mat z(n, last - j + 1, arma::fill::zeros);
+          z.rows(tr) = x.cols(j, last);
+          mat value = fn(z);
+          out.cols(j, last) = value.rows(rows);
+        }
+        return out;
+      };
     };
+    training =
+        train_apply ? train_apply(tr, cap - solver_mib) : Product(subset(tr));
+    cross = subset(ix);
   }
   training = [apply = std::move(training)](const mat &v) {
     ScopedReadPhase stage(ReadPhase::training);
@@ -822,7 +875,8 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
          m = std::max(g.columns, o.columns);
   check_space(200. * whole + 128. * n + 64. * m, cap, "feature operator");
   size_t block = std::max(1., std::min(2048., cap * 1048576. / (64. * m)));
-  Apply ap = ped.restricted(pa);
+  Apply ap = ped.restricted(
+      pa, cap * 1048576. - 320. * whole - 128. * n - 64. * m, &io);
   vec ad = ped.diag.elem(pa);
   auto finish = [&](vec diagonal, Apply raw,
                     std::vector<PdBlock> pd = std::vector<PdBlock>{{"K"}}) {
@@ -831,11 +885,27 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
         pop, diagonal + 1e-6,
         [immutable](const mat &x) -> mat { return (*immutable)(x) + 1e-6 * x; },
         std::move(pd)};
+    result.pedigree_bound = whole;
     result.retained_mib = (320. * whole + 128. * n + 64. * m) / 1048576.;
     return result;
   };
-  if (mode_name == "B" && b == 0)
-    return finish(ad, ap);
+  if (mode_name == "B" && b == 0) {
+    auto result = finish(ad, ap);
+    result.common_products = [this, pa](const uvec &tr, const uvec &ix,
+                                        const uvec &local, double limit,
+                                        size_t) {
+      auto train = ped.restricted(pa.elem(tr), limit * 1048576., &io);
+      auto cross = ped.restricted(pa.elem(ix), limit * 1048576., &io, &local);
+      return ProductPair{
+          [train](const mat &v) -> mat { return train(v) + 1e-6 * v; },
+          [cross, local](const mat &v) -> mat {
+            mat z = cross(v);
+            z.rows(local) += 1e-6 * v;
+            return z;
+          }};
+    };
+    return result;
+  }
   Ids gids = intersect(pop, g.ids), oids = intersect(pop, o.ids);
   require(!oids.empty(), "reference coverage degenerates: no omics");
   auto pg = positions(g.ids, gids), po = positions(o.ids, oids);
@@ -867,13 +937,8 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
                 : 0.);
       ProductPair A, G, O;
       if (pedigree_weight != 0) {
-        A.train = ped.restricted(pa.elem(tr));
-        auto ap = ped.restricted(pa.elem(ix));
-        A.cross = [ap, local, n = ix.n_elem](const mat &v) -> mat {
-          mat z(n, v.n_cols, arma::fill::zeros);
-          z.rows(local) = v;
-          return ap(z);
-        };
+        A.train = ped.restricted(pa.elem(tr), available, &io);
+        A.cross = ped.restricted(pa.elem(ix), available, &io, &local);
       }
       if (b)
         G = feature_products(g, pg.elem(tr), pg.elem(ix), local, chunk, keep,
@@ -1149,8 +1214,8 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
   result.certification_mib =
       (192. * na * na + 320. * whole + 128. * ng * ng) / 1048576.;
   result.retained_mib += 8. * na * na / 1048576.;
-  result.train_apply = [this, pa, ia, delta](const uvec &tr, double) -> Apply {
-    auto aop = ped.restricted(pa.elem(tr));
+  result.train_apply = [this, pa, ia, delta](const uvec &tr,
+                                             double limit) -> Apply {
     std::map<size_t, size_t> local;
     for (size_t i = 0; i < ia.n_elem; ++i)
       local[ia[i]] = i;
@@ -1163,6 +1228,9 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
       }
     }
     uvec ix(active_rows), br(block_rows);
+    double sub_bytes = 8. * br.n_elem * br.n_elem;
+    check_space(sub_bytes, limit, "restricted C adjustment");
+    auto aop = ped.restricted(pa.elem(tr), limit * 1048576. - sub_bytes, &io);
     mat sub = delta->submat(br, br);
     return [aop, ix, sub = std::move(sub)](const mat &x) -> mat {
       mat y = aop(x) + 1e-6 * x;

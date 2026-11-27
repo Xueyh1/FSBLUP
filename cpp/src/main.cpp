@@ -2,20 +2,21 @@
 #include <csignal>
 using namespace fsb;
 namespace {
-const char *help = R"(fsblup 0.4.3
-  prepare [--snp-format f64|2bit] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out CACHE
+const char *help = R"(fsblup 0.4.4
+  prepare [--snp-format f64|2bit] [--grm-method legacy-aghmatrix|vanraden-observed] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out CACHE
   fit --cache CACHE --pheno TABLE --trait TRAIT [fit options] --out DIR
-  build --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out DIR
+  build [--grm-method legacy-aghmatrix|vanraden-observed] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out DIR
   fuse --A A --G G --O O --alpha AWT --beta BWT --out DIR
   fit --pheno TABLE --id ID --trait TRAIT --A A --G G --O O --out DIR
       [--alpha AWT --beta BWT | --folds N --repeats N --seed N | --folds-file FILE
-       | --year CUTOFF | --ngen CUTOFF] [--metric cor|rmse|auc] [--score-col COL] [--score-policy relative|legacy] [--retry-probes TOTAL] [--retry-policy rounds|legacy] [--search-policy neighborhood|grid|legacy] [--mode-policy compare|local]
+       | --year CUTOFF | --ngen CUTOFF] [--metric cor|rmse|auc] [--score-col COL] [--score-prediction u|yhat] [--score-policy relative|legacy] [--retry-probes TOTAL] [--retry-policy rounds|legacy] [--search-policy neighborhood|grid|legacy] [--mode-policy compare|local]
       [--covar COL,...] [--factor COL,...] [--parallel blas|weights] [--strict-simplex] [--write-k]
   fit: --solver pcg|direct --varcomp ai-reml|em-reml|profile-reml|fixed
        --trace exact|hutchinson --probes N --max-probes N --probe-seed N --slq-depth N --lambda L --preconditioner jacobi|identity|nystrom --pcg-rtol R --pcg-atol A
        --pcg-maxiter N --pcg-rank N --reml-maxiter N --max-backtracks N --reml-tol T --init-vu G --init-ve E
   Cache: --cache-backend auto|operator|dense --cache-storage auto|stream|resident
   Random trace: --probe-solver pcg|lanczos --probe-batch N --mc-tol T --slq-tol T --slq-reorth full|local --slq-batch N --trace-rank R
+  GRM: legacy-aghmatrix (default) preserves historical missing-dose counts; vanraden-observed uses observed allele frequencies.
   Logging: --log-level off|error|warn|info|debug|trace --log-file FILE --log-every N
   All commands accept --threads N (default 1) and --memory-mb N (dense estimate).
   fuse and fit accept --pd-policy strict|nearPD (default strict).
@@ -51,7 +52,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     if (string(argv[1]) == "--version") {
-      std::cout << "fsblup 0.4.3\n";
+      std::cout << "fsblup 0.4.4\n";
       return 0;
     }
     string cmd = argv[1];

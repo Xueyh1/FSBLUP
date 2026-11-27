@@ -843,6 +843,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     build(opt, dir, cap, tm);
     return;
   }
+  require(!opt.has("grm-method") || opt.has("cache"),
+          "--grm-method on fit requires cache provenance");
   const auto policy = read_policy(opt);
   require(opt.has("cache") ||
               (!opt.has("cache-storage") && !opt.has("cache-backend")),
@@ -866,6 +868,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     require(!opt.has("A") && !opt.has("G") && !opt.has("O"),
             "--cache conflicts with external kernels");
     cache.emplace(opt.get("cache"), cap);
+    if (opt.has("grm-method"))
+      require(cache->g.method == grm_method(opt.get("grm-method")),
+              "requested GRM method differs from cache");
     auto storage = opt.get("cache-storage", "auto");
     require(storage == "auto" || storage == "stream" || storage == "resident",
             "invalid cache storage");
@@ -950,7 +955,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
              "backend\tcertification_backend\tfallback_reason\tcertification_"
              "mib\tplanned_panel\trequested_rhs\tactual_panel\tpanel_workspace_"
              "bytes\trhs_split_calls\trhs_split_reason\tmax_coefficient_"
-             "bytes\tgrm_method\n"
+             "bytes\tgrm_method\tactive_ancestors\tpedigree_requested_"
+             "rhs\tpedigree_panel\tpedigree_temp_bytes\tpedigree_split_"
+             "calls\tpedigree_seconds\tpedigree_rhs\n"
           << mode << '\t' << (use_op ? "operator" : "dense") << '\t'
           << cache->io.bytes.load() << '\t' << cache->io.reads.load() << '\t'
           << cache->io.read_ns.load() * 1e-9 << '\t'
@@ -977,7 +984,12 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
           << cache->io.split_calls.load() << '\t'
           << (cache->io.split_calls.load() ? "workspace budget" : "none")
           << '\t' << cache->io.coefficient_bytes.load() << '\t'
-          << grm_name(cache->g.method);
+          << grm_name(cache->g.method) << '\t' << cache->io.ped_ancestors.load()
+          << '\t' << cache->io.ped_request.load() << '\t'
+          << cache->io.ped_width.load() << '\t' << cache->io.ped_bytes.load()
+          << '\t' << cache->io.ped_splits.load() << '\t'
+          << cache->io.pedigree_ns.load() * 1e-9 << '\t'
+          << cache->io.pedigree_rhs.load();
         f << '\n';
       });
   };

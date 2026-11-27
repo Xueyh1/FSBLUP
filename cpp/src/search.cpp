@@ -63,8 +63,6 @@ std::vector<Fold> split(const Labels &labels, bool temporal, const vec &truth,
   }
   if (ids && !temporal)
     std::stable_sort(out.begin(), out.end(), [&](const Fold &a, const Fold &b) {
-      if (a.repeat != b.repeat)
-        return a.repeat < b.repeat;
       return std::lexicographical_compare(
           a.valid.begin(), a.valid.end(), b.valid.begin(), b.valid.end(),
           [&](auto i, auto j) { return (*ids)[i] < (*ids)[j]; });

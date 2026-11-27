@@ -12,6 +12,26 @@ int main(int argc, char **argv) {
       throw std::logic_error("oversized panel accepted");
     } catch (const CertificationUnavailable &) {
     }
+    Table chain{{"ID", "Sire", "Dam"}, {}};
+    for (int j = 1; j <= 100; ++j)
+      chain.rows.push_back({std::to_string(j), std::to_string(j - 1), "0"});
+    PedigreeOperator family(chain);
+    CacheIO io;
+    uvec ix = {99, 98}, from = {1};
+    mat v = arma::randu<mat>(1, 8);
+    auto cross = family.restricted(ix, 2400, &io, &from);
+    mat z(100, 8, arma::fill::zeros);
+    z.row(98) = v;
+    mat expected = family.apply(z);
+    require(arma::abs(cross(v) - expected.rows(ix)).max() < 1e-12 &&
+                io.ped_ancestors.load() == 100 && io.ped_width.load() < 8 &&
+                io.ped_splits.load() == 1,
+            "bounded ancestor cross");
+    try {
+      family.restricted(ix, 300, &io, &from)(v);
+      throw std::logic_error("missing ancestry refusal");
+    } catch (const CertificationUnavailable &) {
+    }
     Cache cache(argv[1], 256);
     fs::path d = argv[2];
     Layers l{read_kernel(d / "A.tsv", 256), read_kernel(d / "G.tsv", 256),
