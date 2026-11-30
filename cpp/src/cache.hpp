@@ -67,6 +67,7 @@ struct PopulationKernel {
   string certification = "operator", fallback_reason = "";
   double certification_mib = 0;
   bool scalar_identity = false;
+  Calibration calibration;
   TrainKernel restrict(const Ids &targets, const uvec &train, double cap,
                        double solver_mib = 0, size_t rhs_panel = 32) const;
 };
@@ -78,10 +79,15 @@ struct Cache {
   bool streaming = false, resident = false;
   explicit Cache(const fs::path &, double cap);
   string coverage;
+  BCalibration calibration = BCalibration::legacy;
+  fs::path raw_fpkm;
+  string raw_hash;
+  Kernel training_omics(const Ids &, double);
   const string &mode() const { return coverage; }
   Layers materialize(double cap);
   PopulationKernel prepare(const Ids &population, double a, double b,
-                           PdPolicy policy, double cap);
+                           PdPolicy policy, double cap,
+                           const Kernel *available_omics = nullptr);
 };
 void prepare_cache(const fs::path &ped, const fs::path &snp,
                    const fs::path &omics, bool fpkm, const fs::path &dir,

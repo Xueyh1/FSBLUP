@@ -22,6 +22,10 @@ const char *help = R"(fsblup 0.4.5
   fuse and fit accept --pd-policy strict|nearPD (default strict).
   Input tables have headers. Pedigree columns are ID,Sire,Dam (case-insensitive).
   Default tuning uses balanced 5-fold CV twice with seed 42. --out must be new or empty.
+  --b-calibration legacy-bb000|match-moments  Calibrate O on measured Gss (mode B).
+  --omics-availability as-observed|mask-validation-omics  Fold assay availability.
+  --weight-menu TSV   Fixed alpha,beta,lambda rows; use --varcomp fixed.
+  --write-cv-predictions   Save per-ID validation predictions for menu/masked fits.
 )";
 struct Destination {
   fs::path dest, work;

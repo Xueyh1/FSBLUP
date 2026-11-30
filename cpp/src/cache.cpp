@@ -5,6 +5,7 @@
 #include <numeric>
 #include <openssl/evp.h>
 #include <queue>
+#include <unordered_map>
 namespace fsb {
 namespace {
 void record_max(std::atomic<size_t> &target, size_t value) {
@@ -619,6 +620,12 @@ void prepare_cache(const fs::path &pedigree, const fs::path &snp,
   });
   pack_features(snp, dir, "G", true, false, cap, two_bit, method);
   pack_features(omics, dir, "O", false, fpkm, cap, false, method);
+  // Training-only FPKM filtering may recover columns omitted from O.bin.
+  if (fpkm) {
+    fs::copy_file(omics, dir / "O.fpkm.tsv");
+    require(digest(dir / "O.fpkm.tsv") == hashes[2],
+            "FPKM source changed during prepare");
+  }
   write_file(dir / "sources.tsv", [&](auto &f) {
     f << "path\tsha256\tomics_type\tgrm_method\n";
     for (size_t i = 0; i < orig.size(); ++i) {
@@ -644,7 +651,68 @@ Cache::Cache(const fs::path &dir, double cap)
       require(grm_method(m) == g.method, "inconsistent cached GRM method");
   else
     require(g.method == GrmMethod::legacy, "missing cache GRM provenance");
+  if (sources.rows.size() == 3 &&
+      std::find(sources.header.begin(), sources.header.end(), "omics_type") !=
+          sources.header.end() &&
+      sources.column("omics_type").back() == "fpkm") {
+    raw_fpkm = fs::exists(dir / "O.fpkm.tsv")
+                   ? dir / "O.fpkm.tsv"
+                   : fs::path(sources.column("path").back());
+    raw_hash = sources.column("sha256").back();
+  }
   coverage = Layers{{ped.ids, {}}, {g.ids, {}}, {o.ids, {}}}.mode();
+}
+Kernel Cache::training_omics(const Ids &ids, double cap) {
+  require(!ids.empty(), "no assayed training IDs for masked calibration");
+  if (ids.size() == 1)
+    return {ids, mat(1, 1, arma::fill::zeros)};
+  auto rows = positions(o.ids, ids);
+  auto check = [&](size_t columns) {
+    double bytes = 32. * columns * ids.size() + 32. * ids.size() * ids.size() +
+                   128. * columns;
+    if (bytes > cap * 1048576.)
+      throw CertificationUnavailable(
+          "training-only omics workspace exceeds --memory-mb");
+  };
+  mat features;
+  if (!raw_hash.empty()) {
+    require(fs::exists(raw_fpkm) && digest(raw_fpkm) == raw_hash,
+            "training-only FPKM filtering needs the authenticated raw assays; "
+            "rebuild this cache with prepare");
+    std::unordered_map<string, size_t> index;
+    for (size_t i = 0; i < ids.size(); ++i)
+      index.emplace(ids[i], i);
+    size_t seen = 0;
+    scan_table(
+        raw_fpkm,
+        [&](const Ids &h) {
+          check(h.size() - 1);
+          features.set_size(ids.size(), h.size() - 1);
+        },
+        [&](const Ids &row) {
+          auto it = index.find(row[0]);
+          if (it == index.end())
+            return;
+          ++seen;
+          for (size_t j = 1; j < row.size(); ++j)
+            features(it->second, j - 1) = missing(row[j]) ? 0 : number(row[j]);
+        });
+    require(seen == ids.size(), "missing raw training assays");
+  } else {
+    // Z-scoring is invariant to the stored positive per-column affine
+    // transform. Globally constant generic columns also remain constant on
+    // every subset.
+    check(o.columns);
+    mat packed(o.columns, ids.size());
+    std::ifstream f(o.path, std::ios::binary);
+    for (size_t i = 0; i < rows.n_elem; ++i) {
+      f.seekg(std::streamoff(rows[i]) * o.stride);
+      o.read(f, 1, packed.colptr(i), io);
+    }
+    features = packed.t();
+  }
+  auto prepared = omics(std::move(features), !raw_hash.empty(), true);
+  return {ids, std::move(prepared.k)};
 }
 Layers Cache::materialize(double cap) {
   budget(ped.ids.size(), std::max(g.columns, o.columns), cap);
@@ -868,9 +936,10 @@ TrainKernel PopulationKernel::restrict(const Ids &targets, const uvec &train,
           std::move(keys),   nullptr,  train.n_elem, scalar_identity};
 }
 PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
-                                PdPolicy policy, double cap) {
+                                PdPolicy policy, double cap,
+                                const Kernel *available_omics) {
   auto pa = positions(ped.ids, pop);
-  auto mode_name = mode();
+  auto mode_name = available_omics ? "B" : mode();
   size_t n = pop.size(), whole = ped.ids.size(),
          m = std::max(g.columns, o.columns);
   check_space(200. * whole + 128. * n + 64. * m, cap, "feature operator");
@@ -911,7 +980,8 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
     };
     return result;
   }
-  Ids gids = intersect(pop, g.ids), oids = intersect(pop, o.ids);
+  Ids gids = intersect(pop, g.ids),
+      oids = available_omics ? available_omics->ids : intersect(pop, o.ids);
   require(!oids.empty(), "reference coverage degenerates: no omics");
   auto pg = positions(g.ids, gids), po = positions(o.ids, oids);
   double space = cap * 1048576. - 320. * whole - 128. * n - 64. * m;
@@ -920,7 +990,9 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
   Apply gp = [this, pg, block, space](const mat &x) {
     return g.apply(x, block, io, &pg, space);
   };
-  Apply op = [this, po, block, space](const mat &x) {
+  Apply op = [this, po, block, space, available_omics](const mat &x) -> mat {
+    if (available_omics)
+      return available_omics->values * x;
     return o.apply(x, block, io, &po, space);
   };
   vec gd = g.diag.elem(pg), od = o.diag.elem(po);
@@ -1034,17 +1106,21 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
     Apply dg = [&](const mat &v) {
       return g.apply(v, block, io, &pg, read_budget);
     };
-    Apply do_ = [&](const mat &v) {
+    Apply do_ = [&](const mat &v) -> mat {
+      if (available_omics)
+        return available_omics->values * v;
       return o.apply(v, block, io, &po, read_budget);
     };
     Layers local{{pop, materialize(ap, n)},
                  {gids, materialize(dg, ng)},
                  {oids, materialize(do_, ns)}};
+    local.calibration = calibration;
     auto fused = FusionPlan(local).combine(a, b, nullptr, policy);
     auto k = std::make_shared<const mat>(std::move(fused.k));
     PopulationKernel result{pop, k->diag(),
                             [k](const mat &v) -> mat { return *k * v; },
                             std::move(fused.pd_blocks)};
+    result.calibration = fused.calibration;
     result.active_count = active;
     result.certification = "dense";
     result.fallback_reason = reason;
@@ -1057,6 +1133,7 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
   if (mode_name == "B") {
     if (b < 0 || b > 1)
       return dense_certificate("B signed mixture");
+    Calibration stats;
     auto loading = std::make_shared<mat>(), delta = std::make_shared<mat>();
     vec joint(n, arma::fill::zeros);
     joint.elem(s).ones();
@@ -1070,15 +1147,12 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
       mat lower;
       if (!arma::chol(lower, base, "lower"))
         return dense_certificate("B conditioning Cholesky");
-      mat omics = columns(op, ns, arma::regspace<uvec>(0, ns - 1),
-                          std::min<size_t>(8, ns));
-      double om = arma::mean(od), gm = arma::mean(base.diag());
-      double contrast = arma::mean(arma::mean(omics)) - om;
-      require(std::abs(contrast) > 1e-14 * std::max(1., arma::abs(omics).max()),
-              "unidentifiable BB000 omics calibration");
-      double slope = (arma::mean(arma::mean(base)) - gm) / contrast;
-      mat replacement =
-              a * (slope * omics + (om - slope * gm)) + (1 - a) * base,
+      mat omics = available_omics
+                      ? available_omics->values
+                      : columns(op, ns, arma::regspace<uvec>(0, ns - 1),
+                                std::min<size_t>(8, ns));
+      mat replacement = a * calibrated_omics(base, omics, calibration, stats) +
+                        (1 - a) * base,
           check;
       if (!arma::chol(check, replacement))
         return dense_certificate("B replacement Cholesky");
@@ -1103,6 +1177,7 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
                  return (1 - b) * ap(v) + gw * h;
                },
                {{"Gss"}, {"K"}});
+    result.calibration = stats;
     auto base_products = indexed(1 - b, gw, 0);
     result.retained_mib +=
         (8. * (loading->n_elem + delta->n_elem + n)) / 1048576.;

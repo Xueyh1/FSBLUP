@@ -17,9 +17,10 @@ FitOptions fit_options(const Options &opt, Timing &tm) {
           "trace backend unavailable: " + o.trace);
   require(!opt.has("trace") || o.varcomp == "ai-reml" || o.varcomp == "em-reml",
           "--trace applies to AI/EM");
-  require(
-      (o.varcomp == "fixed") == opt.has("lambda"),
-      "--varcomp fixed requires --lambda; other estimators estimate lambda");
+  require((o.varcomp == "fixed") ==
+              (opt.has("lambda") || opt.has("weight-menu")),
+          "--varcomp fixed requires --lambda or a --weight-menu; other "
+          "estimators estimate lambda");
   if (opt.has("lambda")) {
     o.lambda = number(opt.get("lambda"));
     require(o.lambda >= 0, "lambda must be nonnegative");
@@ -396,17 +397,69 @@ struct Tuning {
   string metric, coverage, domain, score_policy, search_policy, retry_policy;
   ScoreRule rule;
   size_t scorable, budget, score_records;
-  string truth_column;
+  string truth_column, availability, mode;
+  BCalibration calibration;
 };
+template <class F> auto checked_fold_kernel(F assemble) {
+  try {
+    return assemble();
+  } catch (const CertificationUnavailable &) {
+    throw;
+  } catch (const std::runtime_error &ex) {
+    throw InvalidKernel(ex.what());
+  }
+}
+Ids fold_ids(const Ids &refs, const uvec &rows) {
+  Ids ids;
+  ids.reserve(rows.n_elem);
+  for (auto i : rows)
+    ids.push_back(refs[i]);
+  return ids;
+}
+Search evaluate_menu(
+    const Table &menu, const FitOptions &options, const ScoreRule &rule,
+    bool mode_b, bool strict,
+    const std::function<Evaluation(double, double, const FitOptions &)>
+        &evaluate) {
+  auto ai = menu.col("alpha"), bi = menu.col("beta"), li = menu.col("lambda");
+  require(!menu.rows.empty(), "empty weight menu");
+  std::set<std::tuple<double, double, double>> seen;
+  Search result;
+  for (auto &row : menu.rows) {
+    double a = number(row[ai]), b = number(row[bi]), lambda = number(row[li]);
+    require(lambda > 0 && (!strict || (a >= 0 && b >= 0 && a + b <= 1)),
+            "invalid menu configuration");
+    if (mode_b && b == 0)
+      a = 0;
+    if (!seen.emplace(a, b, lambda).second)
+      continue;
+    auto opt = options;
+    opt.lambda = lambda;
+    auto ev = evaluate(a, b, opt);
+    if (ev.reason.empty() && std::isfinite(ev.value) &&
+        (!std::isfinite(result.best) || rule.better(ev.value, result.best))) {
+      result.alpha = a;
+      result.beta = b;
+      result.best = ev.value;
+      result.best_lambda = lambda;
+    }
+    result.trials.push_back({"menu", a, b, std::move(ev), lambda});
+  }
+  result.stop = std::isfinite(result.best) ? "fixed configuration menu"
+                                           : "no eligible menu configuration";
+  return result;
+}
 Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
             const Layers &layers, const fs::path &dir, PdPolicy policy,
-            double cap, Timing &tm, const FitOptions &opts, Cache *cache) {
+            double cap, Timing &tm, const FitOptions &opts, Cache *cache,
+            Cache *source) {
   Ids refs;
   for (auto i : p.ref)
     refs.push_back(p.ids[i]);
   double worker_cap = cap;
   Layers l;
-  if (cache)
+  if (cache || opt.has("weight-menu") ||
+      opt.get("omics-availability", "as-observed") == "mask-validation-omics")
     l = {{refs, {}},
          {intersect(refs, layers.g.ids), {}},
          {intersect(refs, layers.o.ids), {}}};
@@ -417,7 +470,23 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       !l.o.ids.empty() &&
       (mode == "A" || (l.o.ids.size() < l.g.ids.size() &&
                        (mode == "B" || l.g.ids.size() < l.a.ids.size())));
-  if (!identifiable)
+  const auto availability = opt.get("omics-availability", "as-observed");
+  const bool mask = availability == "mask-validation-omics";
+  const bool menu = opt.has("weight-menu");
+  const bool prospective = mask || menu;
+  require(mask || availability == "as-observed",
+          "unknown --omics-availability");
+  require(
+      !mask || mode != "C",
+      "mask-validation-omics requires genomic coverage for every pedigree ID");
+  require(!opt.has("write-cv-predictions") || prospective,
+          "--write-cv-predictions requires a weight menu or masked validation");
+  if (opt.has("write-cv-predictions"))
+    fs::create_directory(dir / "cv_predictions");
+  if (menu)
+    require(!opt.has("lambda") && !opt.has("search-policy"),
+            "a weight menu supplies the lambdas and search geometry");
+  if (!identifiable && !prospective)
     throw TuningFailure("reference coverage degenerates: " + l.counts() +
                         "; supply fixed --alpha and --beta");
   string metric = opt.get("metric", "cor");
@@ -455,20 +524,52 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       truth[i] = number(raw);
   }
   auto folds = split(labels, time, truth, metric, &refs);
+  using FoldKey = std::pair<int, int>;
+  std::map<FoldKey, Kernel> observed;
+  if (mask) {
+    double retained = 0;
+    for (const auto &f : folds) {
+      if (!f.reason.empty())
+        continue;
+      auto ids = intersect(layers.o.ids, fold_ids(refs, f.train));
+      require(!ids.empty() && ids.size() < layers.a.ids.size(),
+              "masked mode B requires assayed training IDs and a "
+              "prediction group");
+      auto k = source ? source->training_omics(ids, cap - retained)
+                      : layers.o.subset(ids);
+      retained += 8. * k.values.n_elem / 1048576.;
+      require(retained < cap, "masked fold kernels exceed --memory-mb");
+      observed.emplace(FoldKey{f.repeat, f.fold}, std::move(k));
+    }
+    worker_cap = cap -= retained;
+  }
   write_file(dir / "fold_counts.tsv", [&](std::ostream &summary) {
-    summary << "repeat\tfold\ttraining\tvalidation\treason\tmissing_"
-               "scores\tscorable_records\n";
-    for (auto &f : folds)
+    summary
+        << "repeat\tfold\ttraining\tvalidation\treason\tmissing_"
+           "scores\tscorable_records\ttrain_A\ttrain_G\ttrain_O\tvalidation_"
+           "A\tvalidation_G\tvalidation_O\tomics_availability\n";
+    for (auto &f : folds) {
+      auto tr = fold_ids(refs, f.train);
+      Ids valid;
+      for (size_t i = 0; i < refs.size(); ++i)
+        if (labels.at(f.repeat)[i] == f.fold)
+          valid.push_back(refs[i]);
       summary << f.repeat << '\t' << f.fold << '\t' << f.train.n_elem << '\t'
               << (f.valid.n_elem + f.missing_scores) << '\t' << f.reason << '\t'
               << f.missing_scores << '\t'
-              << (f.reason.empty() ? f.valid.n_elem : 0) << '\n';
+              << (f.reason.empty() ? f.valid.n_elem : 0) << '\t' << tr.size()
+              << '\t' << intersect(tr, layers.g.ids).size() << '\t'
+              << intersect(tr, layers.o.ids).size() << '\t' << valid.size()
+              << '\t' << intersect(valid, layers.g.ids).size() << '\t'
+              << (mask ? 0 : intersect(valid, layers.o.ids).size()) << '\t'
+              << availability << '\n';
+    }
   });
-  if (opt.get("parallel", "blas") == "weights") {
+  if (!menu && opt.get("parallel", "blas") == "weights") {
     // Dense shared layers/conditionals, design, output reserve; each private
     // task includes full reference K, nearPD/LAPACK/REML scratch and
     // BLAS/thread space.
-    double n = refs.size();
+    double n = prospective ? layers.a.ids.size() : refs.size();
     double shared = (8. * (layers.a.values.n_elem + layers.g.values.n_elem +
                            layers.o.values.n_elem) +
                      64. * n * n + 24. * p.x.n_elem) /
@@ -537,8 +638,9 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
     });
   }
   std::optional<FusionPlan> reference;
-  if (!cache && std::any_of(folds.begin(), folds.end(),
-                            [](const Fold &f) { return f.reason.empty(); }))
+  if (!prospective && !cache &&
+      std::any_of(folds.begin(), folds.end(),
+                  [](const Fold &f) { return f.reason.empty(); }))
     reference.emplace(l);
   FitOptions fold_options = opts;
   fold_options.ids = &refs;
@@ -558,6 +660,63 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
   size_t budget = integer(opt.get("retry-probes", "0"), 0), remaining = budget;
   auto evaluate = [&](double a, double b, const FitOptions &fold_options,
                       const std::vector<Fold> &folds) {
+    if (prospective) {
+      Evaluation ev;
+      assess_folds(
+          ev, folds, truth, metric, a, b,
+          [&](const Fold &f, FitAudit &audit) {
+            const auto *o = mask ? &observed.at({f.repeat, f.fold}) : nullptr;
+            Model m;
+            if (cache) {
+              // Calibrate over the deployment population, keeping its genomic
+              // measurements and training assays identical to the external fold
+              // fit.
+              auto prep = checked_fold_kernel([&] {
+                return cache->prepare(layers.a.ids, a, b, policy, worker_cap,
+                                      o);
+              });
+              record_pd(ev, prep.diagnostics);
+              auto op =
+                  prep.restrict(refs, f.train, worker_cap,
+                                solver_workspace(f.train.n_elem, refs.size(),
+                                                 x.n_cols, fold_options) /
+                                    1048576.,
+                                feature_panel(fold_options, f.train.n_elem));
+              m = fit_operator(op, x.rows(f.train), x, y.elem(f.train),
+                               fold_options, audit);
+            } else {
+              auto fit = [&](const Layers &all) {
+                auto k = checked_fold_kernel([&] {
+                  return FusionPlan(all).combine(a, b, nullptr, policy,
+                                                 PdDiagnostics::tuning);
+                });
+                record_pd(ev, k.pd_blocks);
+                return fit_dense(k.k, positions(layers.a.ids, refs), x, y,
+                                 f.train, fold_options, audit);
+              };
+              if (o)
+                m = fit(Layers{layers.a, layers.g, *o, layers.calibration});
+              else
+                m = fit(layers);
+            }
+            if (opt.has("write-cv-predictions")) {
+              std::ostringstream name;
+              name << std::setprecision(17) << a << "_" << b << "_"
+                   << fold_options.lambda << "_r" << f.repeat << "f" << f.fold
+                   << ".tsv";
+              write_file(dir / "cv_predictions" / name.str(),
+                         [&](std::ostream &out) {
+                           out << "id\tu\tyhat\n";
+                           for (auto i : f.valid)
+                             out << field(refs[i]) << '\t' << m.u[i] << '\t'
+                                 << m.yhat[i] << '\n';
+                         });
+            }
+            return m;
+          },
+          fold_options.score_yhat);
+      return ev;
+    }
     if (cache) {
       Evaluation ev;
       ev.scores.resize(folds.size(), NAN);
@@ -604,11 +763,18 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
   Search result;
   if (!scorable)
     result.stop = "no scorable fold: " + folds.front().reason;
-  else
+  else if (menu) {
+    geometry = "menu";
+    result = evaluate_menu(read_table(opt.get("weight-menu")), fold_options,
+                           rule, mask || mode == "B", opt.has("strict-simplex"),
+                           [&](double a, double b, const FitOptions &options) {
+                             return evaluate(a, b, options, folds);
+                           });
+  } else
     result = search(
         opt.has("strict-simplex"), rule,
         [&](double a, double b) { return evaluate(a, b, fold_options, folds); },
-        tm.weight_workers, retry, geometry);
+        tm.weight_workers, retry, geometry, mask);
 
   std::vector<FitAudit> audits;
   for (auto &t : result.trials)
@@ -645,7 +811,10 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                           [](size_t n, const Fold &f) {
                             return n + (f.reason.empty() ? f.valid.n_elem : 0);
                           }),
-          opt.get("score-col", opt.get("trait"))};
+          opt.get("score-col", opt.get("trait")),
+          availability,
+          mode,
+          layers.calibration};
 }
 // Validate complete-cohort covariance in CV score order. Candidate phenotypes
 // never enter this check; the common case constructs just one full kernel.
@@ -684,6 +853,7 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
             cache->prepare(layers.a.ids, v.alpha, v.beta, policy, cap);
         kernel.correction = pd_summary(selected_operator->diagnostics);
         kernel.pd_blocks = selected_operator->diagnostics;
+        kernel.calibration = selected_operator->calibration;
       } else
         kernel = full->combine(v.alpha, v.beta, nullptr, policy);
     } catch (const CertificationUnavailable &ex) {
@@ -698,6 +868,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
       continue;
     }
     selected = next;
+    if (std::isfinite(v.lambda))
+      options.lambda = v.lambda;
     if (v.result.probe_limit)
       options.max_probes = v.result.probe_limit;
     alpha = v.alpha;
@@ -715,7 +887,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
            "coverage\tprobe_attempts\tretry_reserved_probes\tfolds_scored_last_"
            "attempt\tfold_attempts\tfolds_completed\tretry_used\tdiscarded_fit_"
            "probes\tfolds_unattempted\tfolds_failed_last_execution\tfolds_"
-           "completed_last_execution\n";
+           "completed_last_execution\tlambda\teffective_A\teffective_"
+           "G\teffective_O\n";
     for (size_t i = 0; i < count; ++i) {
       const auto &v = trials[i];
       const auto &e = v.result;
@@ -724,8 +897,10 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
             << e.correction;
       for (auto score : e.scores)
         trace << '\t' << score;
-      const bool ref_best = std::isfinite(result.best) &&
-                            v.alpha == result.alpha && v.beta == result.beta;
+      const bool ref_best =
+          std::isfinite(result.best) && v.alpha == result.alpha &&
+          v.beta == result.beta &&
+          (!std::isfinite(v.lambda) || v.lambda == result.best_lambda);
       const char *status = i == selected          ? "selected"
                            : !rejected[i].empty() ? "rejected"
                                                   : "not_checked";
@@ -754,8 +929,12 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
                                           e.fold_state.end(),
                                           [](int s) { return s != 0; })
             << '\t' << std::count(e.fold_state.begin(), e.fold_state.end(), 1)
-            << '\t' << std::count(e.fold_state.begin(), e.fold_state.end(), 2)
-            << '\n';
+            << '\t' << std::count(e.fold_state.begin(), e.fold_state.end(), 2);
+      bool b_mode = t.availability == "mask-validation-omics" || t.mode == "B";
+      trace << '\t' << (std::isfinite(v.lambda) ? v.lambda : options.lambda)
+            << '\t' << (b_mode ? 1 - v.beta : 1 - v.alpha - v.beta) << '\t'
+            << (b_mode ? (1 - v.alpha) * v.beta : v.beta) << '\t'
+            << (b_mode ? v.alpha * v.beta : v.alpha) << '\n';
     }
   });
   size_t scored = 0, completed = 0, probe_failed = 0, numerical = 0,
@@ -792,7 +971,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
          "attempt\tfold_attempts\tfull_invalid\tfull_uncertified\tvalidation_"
          "unscorable\tsearch_policy\tretry_policy\tretry_used\tretry_"
          "unused\tdiscarded_fit_probes\tundefined_metric\tscore_"
-         "prediction\tscore_col\tscored_records_per_point\n"
+         "prediction\tscore_col\tscored_records_per_point\tomics_"
+         "availability\tb_calibration\tselected_lambda\tselected_G_only\n"
       << t.metric << '\t'
       << (selected < count ? trials[selected].result.value : NAN) << '\t'
       << result.stop << '\t' << field(t.coverage) << '\t' << result.alpha
@@ -813,7 +993,10 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
       << '\t' << t.retry_policy << '\t' << used << '\t' << spent - used << '\t'
       << discarded << '\t' << undefined << '\t'
       << (options.score_yhat ? "yhat" : "u") << '\t' << field(t.truth_column)
-      << '\t' << t.score_records << '\n';
+      << '\t' << t.score_records << '\t' << t.availability << '\t'
+      << calibration_name(t.calibration) << '\t'
+      << (selected < count && options.varcomp == "fixed" ? options.lambda : NAN)
+      << '\t' << (selected < count && alpha == 0 && beta == 1) << '\n';
   });
   if (!std::isfinite(result.best))
     throw TuningFailure(count
@@ -846,6 +1029,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   require(!opt.has("grm-method") || opt.has("cache"),
           "--grm-method on fit requires cache provenance");
   const auto policy = read_policy(opt);
+  const auto calibration =
+      b_calibration(opt.get("b-calibration", "legacy-bb000"));
   require(opt.has("cache") ||
               (!opt.has("cache-storage") && !opt.has("cache-backend")),
           "cache options require --cache");
@@ -918,6 +1103,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
          read_kernel(opt.get("O"), cap)};
   if (!cache)
     check_write_space(l.a.ids);
+  l.calibration = calibration;
+  if (cache)
+    cache->calibration = calibration;
   auto mode = l.mode();
   write_file(dir / "memory.tsv", [&](std::ostream &f) {
     f << "estimated_dense_mib\tlimit_mib\n"
@@ -932,6 +1120,10 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   });
   tm.mark("read_kernels");
   bool fixed = opt.has("alpha");
+  require(!fixed ||
+              (!opt.has("weight-menu") && !opt.has("omics-availability") &&
+               !opt.has("write-cv-predictions")),
+          "validation options require automatic weights");
   require(fixed == opt.has("beta"), "supply both alpha and beta");
   double a = 0, b = 0;
   if (fixed) {
@@ -1019,8 +1211,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     tm.mark("read_phenotype");
     if (!fixed) {
       try {
-        const auto tuning = tune(opt, t, p, l, dir, policy, cap, tm, opts,
-                                 use_op ? &*cache : nullptr);
+        const auto tuning =
+            tune(opt, t, p, l, dir, policy, cap, tm, opts,
+                 use_op ? &*cache : nullptr, cache ? &*cache : nullptr);
         scored_records = tuning.score_records;
         tm.mark("search");
         k = select_fusion(tuning, l, dir, a, b, policy,
@@ -1037,6 +1230,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     selected_operator = cache->prepare(l.a.ids, a, b, policy, cap);
     k.correction = pd_summary(selected_operator->diagnostics);
     k.pd_blocks = selected_operator->diagnostics;
+    k.calibration = selected_operator->calibration;
   } else if (fixed)
     k = fuse(l, a, b, nullptr, policy);
   tm.mark("fusion");
@@ -1052,6 +1246,18 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
       << mode << '\t' << a << '\t' << b << '\t' << k.correction << '\t'
       << policy_name(policy) << "\tfull\n";
   });
+  if (mode == "B")
+    write_file(dir / "b_calibration.tsv", [&](std::ostream &out) {
+      auto &c = k.calibration;
+      out << "method\tapplied\tg_all_mean\tg_diag_mean\to_all_mean\to_diag_"
+             "mean\tslope\tshift_all_entries\tafter_all_mean\tafter_diag_"
+             "mean\tpd_policy\tpd_action\n"
+          << calibration_name(calibration) << '\t' << std::isfinite(c.s) << '\t'
+          << c.g_mean << '\t' << c.g_diag << '\t' << c.o_mean << '\t'
+          << c.o_diag << '\t' << c.s << '\t' << c.t << '\t' << c.after_mean
+          << '\t' << c.after_diag << '\t' << policy_name(policy) << '\t'
+          << field(k.correction) << '\n';
+    });
   write_pd(dir, k, policy);
   if (tm.log)
     tm.log->info("scope=full pd=" + k.correction);

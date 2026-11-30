@@ -24,33 +24,62 @@ struct Options {
     if (cmd == "build" || cmd == "prepare")
       allowed.insert({"ped", "snp", "omics", "omics-type", "grm-method"});
     else {
-      allowed.insert({"A", "G", "O", "alpha", "beta", "pd-policy"});
+      allowed.insert(
+          {"A", "G", "O", "alpha", "beta", "pd-policy", "b-calibration"});
       if (cmd == "fit")
-        allowed.insert({"cache",          "cache-backend",
-                        "cache-storage",  "pcg-rank",
-                        "pheno",          "id",
-                        "trait",          "folds",
-                        "repeats",        "seed",
-                        "folds-file",     "year",
-                        "ngen",           "metric",
-                        "score-col",      "score-prediction",
-                        "grm-method",     "trace-rank",
-                        "slq-batch",      "slq-reorth",
-                        "probe-solver",   "probes",
-                        "max-probes",     "mode-policy",
-                        "retry-policy",   "retry-probes",
-                        "probe-seed",     "slq-depth",
-                        "probe-batch",    "mc-tol",
-                        "slq-tol",        "solver",
-                        "varcomp",        "trace",
-                        "lambda",         "pcg-rtol",
-                        "pcg-atol",       "pcg-maxiter",
-                        "preconditioner", "max-backtracks",
-                        "reml-maxiter",   "reml-tol",
-                        "init-vu",        "init-ve",
-                        "parallel",       "covar",
-                        "factor",         "strict-simplex",
-                        "score-policy",   "search-policy",
+        allowed.insert({"cache",
+                        "cache-backend",
+                        "cache-storage",
+                        "pcg-rank",
+                        "pheno",
+                        "id",
+                        "trait",
+                        "folds",
+                        "repeats",
+                        "seed",
+                        "folds-file",
+                        "year",
+                        "ngen",
+                        "metric",
+                        "score-col",
+                        "score-prediction",
+                        "omics-availability",
+                        "weight-menu",
+                        "write-cv-predictions",
+                        "grm-method",
+                        "trace-rank",
+                        "slq-batch",
+                        "slq-reorth",
+                        "probe-solver",
+                        "probes",
+                        "max-probes",
+                        "mode-policy",
+                        "retry-policy",
+                        "retry-probes",
+                        "probe-seed",
+                        "slq-depth",
+                        "probe-batch",
+                        "mc-tol",
+                        "slq-tol",
+                        "solver",
+                        "varcomp",
+                        "trace",
+                        "lambda",
+                        "pcg-rtol",
+                        "pcg-atol",
+                        "pcg-maxiter",
+                        "preconditioner",
+                        "max-backtracks",
+                        "reml-maxiter",
+                        "reml-tol",
+                        "init-vu",
+                        "init-ve",
+                        "parallel",
+                        "covar",
+                        "factor",
+                        "strict-simplex",
+                        "score-policy",
+                        "search-policy",
                         "write-k"});
       else
         require(cmd == "fuse", "unknown subcommand: " + cmd);
@@ -63,7 +92,8 @@ struct Options {
       string key = arg.substr(2);
       require(allowed.count(key) && !has(key),
               "unknown or duplicate option: " + arg);
-      if (key == "strict-simplex" || key == "write-k") {
+      if (key == "strict-simplex" || key == "write-k" ||
+          key == "write-cv-predictions") {
         v[key] = "true";
         continue;
       }

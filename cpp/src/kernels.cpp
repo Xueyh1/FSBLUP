@@ -122,7 +122,7 @@ Features genomic(mat x, GrmMethod method) {
   feature_gram(x, out, denom);
   return out;
 }
-Features omics(mat x, bool fpkm) {
+Features omics(mat x, bool fpkm, bool allow_empty) {
   require(x.n_rows >= 2, "omics requires at least two samples");
   Features out;
   for (size_t j = 0; j < x.n_cols; ++j) {
@@ -146,6 +146,10 @@ Features omics(mat x, bool fpkm) {
     auto dest = x.colptr(out.kept++);
     for (size_t i = 0; i < v.n_elem; ++i)
       dest[i] = stats.standardized(v[i]);
+  }
+  if (allow_empty && !out.kept) {
+    out.k.zeros(x.n_rows, x.n_rows);
+    return out;
   }
   require(out.kept > 0, "no remaining omics features");
   feature_gram(x, out, out.kept);
@@ -188,7 +192,7 @@ string Layers::mode() const {
 }
 Layers Layers::subset(const Ids &ids) const {
   return {a.subset(intersect(ids, a.ids)), g.subset(intersect(ids, g.ids)),
-          o.subset(intersect(ids, o.ids))};
+          o.subset(intersect(ids, o.ids)), calibration};
 }
 namespace {
 bool cholesky_succeeds(const mat &covariance) {
@@ -316,6 +320,7 @@ Fusion FusionPlan::combine(double alpha, double beta, BlockAudit *audit,
   const string &mode = mode_;
   mat raw;
   std::vector<PdBlock> pd_blocks;
+  Calibration calibration;
   if (mode == "A") {
     if (l.g.ids == l.a.ids && l.o.ids == l.a.ids) {
       raw = (1 - alpha - beta) * a + beta * l.g.values + alpha * l.o.values;
@@ -335,14 +340,9 @@ Fusion FusionPlan::combine(double alpha, double beta, BlockAudit *audit,
     pd_blocks.push_back({"Gss"});
     mat base = adjusted(g.submat(s, s), policy, diagnostics, pd_blocks.back());
     auto &o = l.o.values;
-    double od = arma::mean(o.diag()), gd = arma::mean(base.diag());
     mat t = base;
     if (alpha != 0) {
-      double contrast = arma::mean(arma::mean(o)) - od;
-      require(std::abs(contrast) > 1e-14 * std::max(1., arma::abs(o).max()),
-              "unidentifiable BB000 omics calibration");
-      double slope = (arma::mean(arma::mean(base)) - gd) / contrast;
-      mat calibrated = slope * o + (od - slope * gd);
+      mat calibrated = calibrated_omics(base, o, l.calibration, calibration);
       t = alpha * calibrated + (1 - alpha) * base;
       if (audit)
         audit->calibrated = std::move(calibrated);
@@ -383,7 +383,7 @@ Fusion FusionPlan::combine(double alpha, double beta, BlockAudit *audit,
   pd_blocks.push_back({"K"});
   mat k = adjusted(raw, policy, diagnostics, pd_blocks.back());
   return {std::move(raw), std::move(k), pd_summary(pd_blocks),
-          std::move(pd_blocks)};
+          std::move(pd_blocks), calibration};
 }
 Fusion fuse(const Layers &layers, double alpha, double beta, BlockAudit *audit,
             PdPolicy policy, PdDiagnostics diagnostics) {

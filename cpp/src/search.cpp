@@ -182,6 +182,10 @@ void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
       e.scores[j] = score(truth.elem(f.valid),
                           (yhat ? model.yhat : model.u).elem(f.valid), metric);
       require(std::isfinite(e.scores[j]), "nonfinite validation score");
+    } catch (const InvalidKernel &ex) {
+      e.outcome = "invalid";
+      e.reason = audit.context + ": " + ex.what();
+      audit.status = e.reason;
     } catch (const UndefinedScore &ex) {
       e.outcome = "undefined_metric";
       e.reason = audit.context + ": " + ex.what();
@@ -304,13 +308,16 @@ static bool refinement_done(const ScoreRule &rule, double old, double best,
 }
 Search search(bool strict, ScoreRule rule,
               const std::function<Evaluation(double, double)> &evaluate,
-              size_t workers, const RetryBatch &retry, const string &policy) {
+              size_t workers, const RetryBatch &retry, const string &policy,
+              bool canonical_b) {
   require(workers > 0, "invalid worker count");
   Search out;
   using Point = std::pair<double, double>;
   std::set<Point> seen;
   std::vector<Point> batch;
   auto enqueue = [&](double a, double b) {
+    if (canonical_b && b == 0)
+      a = 0;
     if (seen.emplace(a, b).second)
       batch.emplace_back(a, b);
   };

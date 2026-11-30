@@ -1,4 +1,5 @@
 #pragma once
+#include "b_calibration.hpp"
 #include "model.hpp"
 #include "near_pd.hpp"
 #include "snp.hpp"
@@ -45,6 +46,7 @@ void write_matrix(const fs::path &, const Ids &, const mat &);
 double budget(size_t n, size_t m, double memory_mb);
 struct Layers {
   Kernel a, g, o;
+  BCalibration calibration = BCalibration::legacy;
   string mode() const;
   Layers subset(const Ids &) const;
   string counts() const;
@@ -68,6 +70,9 @@ struct PdBlock {
 struct FullProjectionRequired : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
+struct InvalidKernel : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
 struct ProbeExhausted : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
@@ -80,6 +85,7 @@ struct Fusion {
   mat raw, k;
   string correction;
   std::vector<PdBlock> pd_blocks;
+  Calibration calibration;
 };
 // Bound to one immutable ID universe. Reference and full cohorts each own a
 // plan.
@@ -113,7 +119,7 @@ struct Features {
 void symmetrize(mat &k, double scale);
 Kernel pedigree(const Ids &, const Ids &, const Ids &, double memory_mb);
 Features genomic(mat, GrmMethod method = GrmMethod::legacy);
-Features omics(mat, bool fpkm);
+Features omics(mat, bool fpkm, bool allow_empty = false);
 struct Model {
   vec b, u, yhat;
   double lambda, vu, ve, objective;
@@ -169,10 +175,11 @@ struct Trial {
   string stage;
   double alpha, beta;
   Evaluation result;
+  double lambda = NAN;
 };
 struct Search {
   std::vector<Trial> trials;
-  double alpha = 0, beta = 0, best = NAN;
+  double alpha = 0, beta = 0, best = NAN, best_lambda = NAN;
   string stop;
 };
 struct ScoreRule {
@@ -198,5 +205,5 @@ void retry_batch(const std::vector<Weight> &, std::vector<Evaluation> &,
 Search search(bool strict, ScoreRule rule,
               const std::function<Evaluation(double, double)> &evaluate,
               size_t workers = 1, const RetryBatch &retry = {},
-              const string &policy = "neighborhood");
+              const string &policy = "neighborhood", bool canonical_b = false);
 } // namespace fsb
