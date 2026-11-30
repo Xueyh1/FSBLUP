@@ -1,0 +1,3 @@
+policy	exit	Slurm_job	elapsed	max_RSS_KiB	candidates_visited	candidates_scored	fold_attempts	folds_completed	selected_alpha	selected_beta	metric	selection_score	stop	probe_exhausted	retry_used	rhs	matvec	probes	max_true_residual_over_tol	candidate_1	candidate_1_u
+legacy	0	33739	3:02:48	48025192	19	10	31	20	0.5	0.25	rmse	1.5093990628158216	improvement < 1e-4	9	32	210	14010	188	0.988793902058504	i0042475	2.0442423029509142
+neighborhood	0	33836	5:51:21	48202040	39	22	63	44	0.3125	0.25	rmse	1.5029752066751205	step <= 1/32 and improvement < 1e-4	17	32	450	30778	348	0.988793902058504	i0125645	2.3485013512863837

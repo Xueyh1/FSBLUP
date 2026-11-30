@@ -1,0 +1,7 @@
+assays	menu	repeats	max_external_du_median	max_external_du_MAD	max_external_du_max	max_external_dyhat_median	max_external_dyhat_MAD	max_external_dyhat_max
+all-assayed	G-only	90	0.0	0.0	0.0	0.0	0.0	0.0
+all-assayed	includeG15	90	0.0	0.0	0.0	0.0	0.0	0.0
+all-assayed	original15	90	0.0	0.0	0.0	0.0	0.0	0.0
+historical-assays	G-only	90	0.0	0.0	0.0	0.0	0.0	0.0
+historical-assays	includeG15	90	8.424809044838e-10	8.424809044838e-10	4.776199102884959e-09	8.42454328520148e-10	8.42454328520148e-10	4.77595207826198e-09
+historical-assays	original15	90	9.798611089184561e-10	7.18386024278761e-10	4.776199102884959e-09	9.799779876473735e-10	7.185000372444961e-10	4.77595207826198e-09

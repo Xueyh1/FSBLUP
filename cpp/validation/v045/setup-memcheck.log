@@ -1,0 +1,15 @@
+==120481== Memcheck, a memory error detector
+==120481== Copyright (C) 2002-2026, and GNU GPL'd, by Julian Seward et al.
+==120481== Using Valgrind-3.27.1 and LibVEX; rerun with -h for copyright info
+==120481== Command: /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v045/release/final/setup-check/final repeat tests/data /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v045/release/final/setup-check/memcycles 8
+==120481==
+==120481== HEAP SUMMARY:
+==120481==     in use at exit: 165,818 bytes in 3,248 blocks
+==120481==   total heap usage: 75,616 allocs, 72,368 frees, 17,912,353 bytes allocated
+==120481== LEAK SUMMARY:
+==120481==    definitely lost: 0 bytes in 0 blocks
+==120481==    indirectly lost: 0 bytes in 0 blocks
+==120481==      possibly lost: 0 bytes in 0 blocks
+==120481==    still reachable: 165,818 bytes in 3,248 blocks
+==120481==         suppressed: 0 bytes in 0 blocks
+==120481== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

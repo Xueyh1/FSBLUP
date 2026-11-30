@@ -1,0 +1,3 @@
+budget	old_scored	new_scored	common	common_score_max_change	old_a	old_b	new_a	new_b	max_du	max_dyhat	hit1	hit5	hit10	k1	k5	k10
+0	10	10	10	0.007260594148090105	0.5	0.5	0.5	0.5	0.0	0.0	7	32	64	7	32	64
+512	13	12	12	0.007260594148090105	0.25	0.5	0.5	0.5	1.2344927823790068	1.2370094240633587	6	31	59	7	32	64

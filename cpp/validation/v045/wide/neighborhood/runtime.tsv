@@ -1,0 +1,2 @@
+blas	threads	peak_rss_kib	wall_seconds	weight_workers
+OpenBLAS 0.3.29 DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=128	8	48202040	21081.131249886999	1

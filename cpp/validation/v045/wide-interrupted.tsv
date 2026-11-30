@@ -1,0 +1,2 @@
+job	policy	state	start	end	Slurm_elapsed	program_exit	model	logged_fold_entries	distinct_weights_started	retry_matching_prefix
+33740	neighborhood	NODE_FAIL	2026-11-30T11:48:14	2026-11-30T17:24:56	05:36:42	NA	unavailable	51	31	51

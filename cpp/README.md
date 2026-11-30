@@ -1,6 +1,27 @@
-# fsblup 0.4.4
+# fsblup 0.4.5
 
 Linux 命令行工具，用于单性状、每个个体一条表型记录的融合核 BLUP。将候选个体保留在表型文件里，性状填 `NA`。在 `predictions.tsv` 中按 `role=candidate` 取其带 ID 的 `u` 和 `yhat`。未列入表型文件的系谱祖先可以参与构核。
+
+**0.4.5** 在小型正定训练核上复用误差对比谱，同时比较遗传零、残差零与内部峰。算子路径能按观测到的谱尺度扩展方差比范围。较大算子的比较有算量和精度上限，失败原因及比较费用见 `reml_trace.tsv`、`pcg_summary.tsv`。[端点反例与逐 ID 实测](VALIDATION.md)
+
+模式 B 的默认 `--b-calibration legacy-bb000` 复现原 R 公式。显式指定 `--b-calibration match-moments` 时，程序将已测组学块的全矩阵均值及平均对角同时对齐到正定处置后的 Gss。两种方法均把截距加到所有元素。最终 `b_calibration.tsv` 记录输入及输出矩、斜率、截距和 PD 处置。参数适用于 `fuse` 和 `fit`，原始 `build` 矩阵及 `prepare` 缓存可供两种融合策略复用。
+
+### 用历史组学预测下一代
+
+系谱和 SNP 覆盖全群、历史参考有组学、下一代候选没有组学时，将真实可用的历史组学写入缓存，候选在表型文件中保留一行，性状填 NA。部署时验证个体也没有组学，可用以下命令在每折构核和校准前遮蔽其测量。示例使用第 0–2 代训练、第 3 代验证，最后用全部参考为候选重拟合。
+
+```bash
+fsblup fit --cache cohort-cache --cache-backend operator --pheno generations.tsv \
+  --trait trait --ngen 2 --omics-availability mask-validation-omics \
+  --score-prediction yhat --metric rmse --varcomp fixed --weight-menu menu.tsv \
+  --b-calibration match-moments --strict-simplex --write-cv-predictions --out forecast
+```
+
+`menu.tsv` 是制表符表，列名为 `alpha`、`beta`、`lambda`。每行是一个实际评估的配置，λ 为正。可把 (0,1,λ) 放入菜单比较 G-only 端点。同一模式 B 中 β=0 时，α 对结果没有影响，等效菜单行按首次出现归并。本次实测使用的两个等预算配置表可直接复用。[含 G-only 的 15 行菜单](validation/v045/menu-includeG15.tsv) · [原 15 行菜单](validation/v045/menu-original15.tsv)
+
+普通网格也可使用遮蔽选项。默认的 `as-observed` 使用输入中的测量，未指定菜单或遮蔽时沿用原有参考群覆盖检查。
+
+菜单或遮蔽验证使用部署群的系谱和基因型。遮蔽时每折仅用训练个体的组学，并对缓存特征重新标准化。FPKM 还会重新过滤。新建 FPKM 缓存保留带源指纹的原始测量。旧缓存使用经过哈希核对的原始文件。对预计算 O 矩阵，程序按训练 ID 取子块，矩阵生成时的特征标准化由输入决定。最终预测使用全群实际提供的测量。每折训练与验证覆盖见 `fold_counts.tsv`，可选的 `cv_predictions/` 保存有评分真值的验证行。当 B 模式 β 非零时，`search.tsv` 的有效 A/G/O 权重为 1−β、β(1−α)、βα，这些数值描述校准、传播和归一化前的名义混合比例。模式 C 的混合比例限于共同测量块。[跨代模拟与完整资源曲线](PERFORMANCE.md)
 
 **0.4.4** 的 build 与 prepare 共享 SNP 统计、插补及中心化。默认 `--grm-method legacy-aghmatrix` 保留旧 R 数值；需要在有缺失时对等位基因剂量方向保持等价，可指定 `--grm-method vanraden-observed`。该方法仅用观测剂量估计每个位点的 p，q=1−p，缺失填 2p。两者都剔除超过一半缺失的位点，单态保留位点的分母贡献为零。缓存按写入时的规则解码；缺少方法声明的历史缓存视为 legacy。fit 使用缓存时可用同名参数核对其来源。外部预构建矩阵按给定数值使用。[数值与独立对照](VALIDATION.md)
 
@@ -20,7 +41,7 @@ RMSE 的相对阈值仅使用可评分验证折。默认 `--search-policy neighb
 
 ## 直接运行
 
-发布包适用于 x86_64 Linux、glibc 2.34 及以上。解包后保留 `bin/` 和 `lib/` 的相对位置。程序、预测与调参均可在无 R 环境运行。0.4.4 在 CentOS Stream 9 构建，已在无 R 的 Red Hat UBI 9 Minimal 独立根文件系统（glibc 2.34）实测 nearPD 和多工作线程调参。以下命令在解包目录执行，输出目录使用新名字。源码树中可分别设置 `exe=build/fsblup` 和 `d=tests/data`。
+发布包适用于 x86_64 Linux、glibc 2.34 及以上。解包后保留 `bin/` 和 `lib/` 的相对位置。程序、预测与调参均可在无 R 环境运行。0.4.5 在 CentOS Stream 9 构建，已在无 R 的 Red Hat UBI 9 Minimal 独立根文件系统（glibc 2.34）实测 nearPD 和多工作线程调参。以下命令在解包目录执行，输出目录使用新名字。源码树中可分别设置 `exe=build/fsblup` 和 `d=tests/data`。
 
 ```bash
 exe=bin/fsblup

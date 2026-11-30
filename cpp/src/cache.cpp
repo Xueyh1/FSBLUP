@@ -318,6 +318,7 @@ FeatureFile load_features(const fs::path &dir, string layer, double cap) {
 }
 } // namespace
 PedigreeOperator::PedigreeOperator(const Table &input) {
+  const auto start = std::chrono::steady_clock::now();
   Table p = input;
   for (auto &h : p.header)
     for (char &c : h)
@@ -339,7 +340,7 @@ PedigreeOperator::PedigreeOperator(const Table &input) {
     }
   size_t n = names.size();
   std::vector<std::vector<size_t>> child(n);
-  std::vector<int> deg(n);
+  std::vector<size_t> deg(n);
   for (size_t i = 0; i < ss.size(); ++i)
     for (auto parent : {ss[i], dd[i]})
       if (parent != "0") {
@@ -353,6 +354,13 @@ PedigreeOperator::PedigreeOperator(const Table &input) {
   std::vector<long> topo(n, -1);
   diag.set_size(n);
   d.set_size(n);
+  // A direct-mapped table stores only scalars of completed parents. On a
+  // collision the complete key is checked and the value is recomputed.
+  struct Entry {
+    long first = -1, second = -1;
+    double kin = 0;
+  };
+  std::vector<Entry> memo;
   while (!ready.empty()) {
     size_t orig = ready.front();
     ready.pop();
@@ -371,14 +379,30 @@ PedigreeOperator::PedigreeOperator(const Table &input) {
     d[i] = 1 - .25 * ((s >= 0 ? diag[s] : 0) + (m >= 0 ? diag[m] : 0));
     diag[i] = 1;
     if (s >= 0 && m >= 0) {
-      auto u = ancestors(s, sire, dam), v = ancestors(m, sire, dam);
-      double r = 0;
-      for (auto [j, w] : u) {
-        auto it = v.find(j);
-        if (it != v.end())
-          r += w * d[j] * it->second;
+      ++parent_queries;
+      if (memo.empty()) {
+        memo.resize(std::min<size_t>(n, 8192));
+        parent_cache_bytes = memo.capacity() * sizeof(Entry);
       }
-      diag[i] += .5 * r;
+      auto [lo, hi] = std::minmax(s, m);
+      uint64_t key = (uint64_t(lo) + 0x9e3779b97f4a7c15ULL) *
+                     (uint64_t(hi) + 0xbf58476d1ce4e5b9ULL);
+      key = (key ^ (key >> 30)) * 0x94d049bb133111ebULL;
+      auto &entry = memo[(key ^ (key >> 31)) % memo.size()];
+      if (entry.first == lo && entry.second == hi)
+        ++parent_hits;
+      else {
+        parent_evictions += entry.first >= 0;
+        auto u = ancestors(s, sire, dam), v = ancestors(m, sire, dam);
+        double r = 0;
+        for (auto [j, w] : u) {
+          auto it = v.find(j);
+          if (it != v.end())
+            r += w * d[j] * it->second;
+        }
+        entry = {lo, hi, r};
+      }
+      diag[i] += .5 * entry.kin;
     }
     require(d[i] >= 0, "negative Mendelian sampling variance");
     for (auto c : child[orig])
@@ -386,6 +410,24 @@ PedigreeOperator::PedigreeOperator(const Table &input) {
         ready.push(c);
   }
   require(ids.size() == n, "cycle in pedigree");
+  // Count distinct unordered pairs exactly using the finished indegree
+  // array as marks. This costs one pass over the existing child lists.
+  for (size_t orig = 0; orig < n; ++orig) {
+    const long first = topo[orig];
+    for (auto c : child[orig]) {
+      long j = topo[c], s = sire[j], m = dam[j];
+      if (std::min(s, m) != first)
+        continue;
+      auto &mark = deg[std::max(s, m)];
+      if (mark != size_t(first) + 1) {
+        ++distinct_pairs;
+        mark = size_t(first) + 1;
+      }
+    }
+  }
+  setup_seconds =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
+          .count();
 }
 namespace {
 void propagate(double *p, const std::vector<long> &sire,
@@ -605,6 +647,14 @@ void prepare_cache(const fs::path &pedigree, const fs::path &snp,
       });
   auto p = read_table(pedigree);
   PedigreeOperator op(p);
+  write_file(dir / "pedigree_setup.tsv", [&](std::ostream &f) {
+    f << "individuals\tpair_queries\tdistinct_pairs\tcache_"
+         "hits\tcomputed\tevictions\tcache_bytes\tseconds\n"
+      << op.ids.size() << '\t' << op.parent_queries << '\t' << op.distinct_pairs
+      << '\t' << op.parent_hits << '\t' << op.parent_queries - op.parent_hits
+      << '\t' << op.parent_evictions << '\t' << op.parent_cache_bytes << '\t'
+      << op.setup_seconds << '\n';
+  });
   write_file(dir / "ped.tsv", [&](auto &f) {
     f << "ID\tSire\tDam\n";
     for (size_t i = 0; i < op.ids.size(); ++i)

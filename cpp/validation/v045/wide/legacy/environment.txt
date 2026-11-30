@@ -1,0 +1,10 @@
+2026-11-30T10:58:04+08:00
+master
+job=33739 policy=legacy
+pid 80958's current affinity list: 1,3,5,7,9,11,13,15,33,35,37,39,41,43,45,47
+   CPUAlloc=36 CPUEfctv=64 CPUTot=64 CPULoad=28.01
+   RealMemory=500000 AllocMem=463152 FreeMem=14577 Sockets=2 Boards=1
+fc381f2e5768d00c343bd915472e0635f3a2e611fe525920a5f3212b40692ffc  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v045/shipped/fsblup-0.4.5-linux-x86_64-glibc2.34/bin/fsblup
+d20efa91935865ec44da7b123f7adb8d50816e971a4b85cf0b1dcf65e6baa260  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/cache/manifest
+694c258c9e4c77bc5888e27e692efa856298087df33b45b8fe576db66c556e19  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/large.tsv
+6bba5336ed999a691817f9d492be4d4177f4308845cf8cbb00ea157c24dd4e31  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/large-folds.tsv

@@ -7,6 +7,9 @@ struct PedigreeOperator {
   Ids ids;
   std::vector<long> sire, dam;
   vec diag, d;
+  size_t parent_queries = 0, distinct_pairs = 0, parent_hits = 0,
+         parent_evictions = 0, parent_cache_bytes = 0;
+  double setup_seconds = 0;
   PedigreeOperator() = default;
   explicit PedigreeOperator(const Table &);
   mat apply(mat x) const;

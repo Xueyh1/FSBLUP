@@ -1,6 +1,6 @@
 """Verify the deployed forecast against external fixed-weight fits; evaluate generation five separately."""
 
-import argparse, csv, subprocess
+import argparse, subprocess
 from pathlib import Path
 import numpy as np
 from v044_selection import table, read, metrics

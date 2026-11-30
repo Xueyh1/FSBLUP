@@ -1,6 +1,6 @@
 # 模式 B 和前向验证
 
-以下命令在 cpp 目录运行。before 是原 0.4.4 的完整重放输出，NEW 是本批 Release 二进制。C++ 在 B 的 Gss 正定处置后进行校准，match-moments 让 sO+t11′ 的全矩阵均值和对角均值同时匹配 Gss。调参、全群认证和最终拟合使用同一策略；融合前的 build/prepare 文件可以供两种策略复用。
+以下命令在 cpp 目录运行。before 是原 0.4.4 的完整重放输出，NEW 是本批 Release 二进制。C++ 在 B 的 Gss 正定处置后进行校准，match-moments 让 sO+t11′ 的全矩阵均值和对角均值同时匹配 Gss。调参、全群认证和最终拟合使用同一策略。融合前的 build/prepare 文件可以供两种策略复用。
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

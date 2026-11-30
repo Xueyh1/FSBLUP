@@ -1,0 +1,2 @@
+mode	alpha	beta	correction	pd_policy	scope
+A	0.5	0.25	K:jitter=1e-6	strict	full

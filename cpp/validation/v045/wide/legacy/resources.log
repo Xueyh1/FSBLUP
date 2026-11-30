@@ -1,0 +1,23 @@
+	Command being timed: "/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v045/shipped/fsblup-0.4.5-linux-x86_64-glibc2.34/bin/fsblup fit --cache /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/cache --pheno /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/large.tsv --trait trait --folds-file /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/large-folds.tsv --metric rmse --score-prediction u --strict-simplex --search-policy legacy --cache-backend operator --cache-storage resident --threads 8 --memory-mb 65536 --varcomp ai-reml --trace hutchinson --slq-reorth local --probe-solver lanczos --slq-depth 18 --slq-batch 4 --probes 4 --max-probes 8 --retry-probes 32 --retry-policy rounds --preconditioner nystrom --log-level debug --log-every 25 --out /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v045/release/wide-legacy/fit"
+	User time (seconds): 78512.94
+	System time (seconds): 676.58
+	Percent of CPU this job got: 721%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:02:48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 48025192
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 245024433
+	Voluntary context switches: 38785
+	Involuntary context switches: 54768
+	Swaps: 0
+	File system inputs: 1520720
+	File system outputs: 21800
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,5 +1,50 @@
 # 数值与发布验收记录
 
+## 0.4.5 数值、校准和部署验证
+
+本地与 GitHub cpp 起点均为 `d9b6b5db4cdaac02e6102beb83fcb3f6c50720f7`，工作树干净。冻结源码重建 Release，原 27 项 CTest 全部通过。数值批次为 `a9a6b5c`，校准和可用性批次为 `98179d5`。第三批包含系谱缓存及总体资源验证。附件的独立参考、候选组学实验、亲本缓存原型均已在本机重新运行，原型从单独的基线快照编译。[基线、附件指纹与原始结果](validation/v045/before)
+
+| 反例 | 0.4.4 | 0.4.5 |
+|---|---|---|
+| 12 个训练个体的窄内部峰 | 随机 AI/EM 在第 0 次更新接受残差零，ℓ=7.68867038，预测 C1>C2 | 两者均得到 Vu=5.890043805、Ve=.000958509470、ℓ=8.805044171714。C1=.397007401、C2=1.742365977。全部 14 个 ID 对独立 GLS 的最大绝对预测差 <1.8×10⁻¹³ |
+| B 模式原始 O 乘 1.2 | 旧 R 公式下首名 i32→i41，最大候选绝对 Δu=.12421494 | 启用 match-moments 后首名保持 i32，直接解最大绝对 ΔK=2.23×10⁻¹⁶、Δu=7.78×10⁻¹⁶，非并列对逆序数为 0。仍可显式复现 legacy 结果 |
+| 历史全测、未来未测 | 默认参考覆盖退化，需要逐配置外部拟合 | 内置前向遮蔽在 360 个训练个体的测量上校准，120 个验证个体仅有 A/G。720 个配置评估中，540 个有附件独立对照，全测场景逐 ID 差为 0，遮蔽场景最大绝对 Δu、Δyhat 均 <4.78×10⁻⁹ |
+
+似然使用正交误差对比定义并剖面化公共方差尺度。12 个体独立有理数检查在正半轴确定三个驻点。较优点的 Ve/Vu=.000162733844，位于原随机候选窗下界 .00079509665 以下。小核的两张坐标图覆盖从 0 到无穷的比率，界定区间导数并精化内部解，谱试算限 32768 次。对该例随机 AI 的总计数由 58 RHS/362 matvec 降至 24/277，EM 由 56/356 降至 22/271，均使用 16 个探针。K 放大 1000 倍并将 y 缩小 1000 倍后，两种随机估计器对换单位的独立目标似然差均小于 4×10⁻¹²。[单位、预测、成本](validation/v045/reml-units.tsv) · [逐 ID 对照](validation/v045/reml-IDs.tsv) · [受控计时](validation/v045/peak-cost.tsv)
+
+另构造了两个内部最大值均可行的严格 SPD 核，从次峰精确初始化。0.4.4 成功返回较低的 ℓ=−4.849935936，在普通内部收敛出口也会遗漏窄峰。最终实现对该出口和端点采用同一份已缓存的谱证据，四条 AI/EM 路径均恢复 ℓ=−4.238220700、C1=−.540475764、C2=−1.361955920。普通随机收敛保留 `approx-interior` 兼容状态，实际采用谱最优点时在轨迹标注 `adopt-spectrum-optimum`。[两个内部峰及逐模型误差](validation/v045/batch1/second-peak.tsv)
+
+超过 64 个体的一般算子使用共同探针及已有 Lanczos 规则，由 Ritz 值扩展搜索窗，在有竞争力的区间内加点。每次比较最多 17 个初始点、两侧各 14 个扩展点和 8 个细化点。考虑抽样与深度误差，真正采用候选时按求解路径校验 PCG 残差。这是有限精度的区间比较。未排除的竞争面可触发探针重试或精度失败。70 训练个体、59 固定效应列的例子在默认深度返回竞争边界未分辨。SLQ 深度 48 时，AI/EM 都恢复了内部解及 C2>C1。全创始纯 A 核在 n=64/65/128 时有结构性标量证明，少数随机方向本身不能作此认证。[70 个体误差与成本](validation/v045/operator-depth48.tsv) · [创始者核](validation/v045/batch1/size.tsv)
+
+B 校准的 d 和 m 分别是平均对角、全元素均值。两种方法共用 s=(mG−dG)/(mO−dO)，legacy 的截距为 dO−s·dG，match-moments 的截距为 dG−s·dO。α=0 时跳过校准。有正的组学权重且 mO 与 dO 在数值精度内相同时报告不可识别。Gss 和最终 K 均沿用原 PD 策略。对外部 O 测试了 1、1.2、2 的倍率，矩匹配另测 10⁻¹⁷ 与 10⁸。通用原始特征的正比例换单位在列标准化时抵消。FPKM 对照特意放入一个全群过滤、训练折保留的特征，移走原输入文件后，两后端的折外预测仍与仅用训练组学重建缓存的独立 fit 相符。[外部核](validation/v045/batch2/calibration.tsv) · [原始特征与 FPKM](validation/v045/assays.tsv) · [各菜单折外误差](validation/v045/fold-errors.tsv)
+
+无 R 的 UBI 9 Minimal、glibc 2.34 中以打包 ELF 实际运行了原始构核、缓存、调参以及真实 nearPD。官方 1407/198/74 示例的修正 K 对固定的 Matrix 1.7-0 独立结果元素差 <6×10⁻¹⁴，178/20 个体最大 |Δu|<4.33×10⁻⁶，同 λ 独立 GLS 差 <5.46×10⁻¹¹。还重放了旧 opposite_faces、等位基因翻转、折重命名、yhat/Pearson、29952 活跃祖先及 60000 SNP 的面板测试。[官方比较](validation/v045/official.json) · [隔离环境](validation/v045/clean-smoke.log) · [旧回归](validation/v045/previous.txt)
+
+节点重启后，原临时根文件系统缺少 /bin/sh，独立验证首次重跑在启动 shell 时退出。随后按固定 SHA-256 从 Red Hat 镜像仓库恢复 UBI 9 Minimal 到共享存储，用相同发布 ELF 再次运行。官方示例的 K、模型及全部预测与重启前逐字节一致。[镜像层摘要](validation/v045/ubi-layer.sha256) · [恢复后的无 R 实测](validation/v045/clean-smoke-recovered.log)
+
+同一版内仅交换折标签时，两档预算下的已评分集合、权重及逐 ID 预测一致。跨版本比较则反映了估参变化。额外预算 512 时，0.4.4 完成 13 点并选 (.25,.5)，0.4.5 完成 12 点并选 (.5,.5)，两版均实际使用 512 个额外探针。预算为 0 时，两版都完成 10 点并选 (.5,.5)。[折重命名及行序检验](validation/v045/fold-labels.tsv) · [更换估计器的独立影响](validation/v045/solver-vs-fold-labels.tsv)
+
+每批检测均从冻结源码独立构建。另在同一进程循环 prepare 成功和故障清理，重复 fit/随机重试，并对照 FD、线程、分配和 RSS。开发中一次未冻结的增量编译在编译期间更换了头文件，导致工作区测试进程异常退出。重建不可变快照后重新跑完全部 CTest，正式包和宽作业都使用此类独立构建。首次宽作业在补测发现普通内部收敛出口问题后由开发者停止，运行 25 分 22 秒，日志保留在 pilot-wide。正式宽作业重新使用修正后的 ELF。亲本计时的初次分配只有两个物理核，重新向 Slurm 申请 8 个逻辑 CPU 后完成固定物理核的 1/2/4 线程对照。[检测器、阳性对照与资源记录](validation/v045/detectors.md) · [构建环境及 ELF 指纹](validation/v045/environment.txt)
+
+谱比较的两张坐标图和精确收敛出口在 reml.cpp，随机路径评估与采纳在 stochastic.cpp。两种 B 校准共用 calibrated_omics，预测可用性由 tune 在各折构核前确定。亲本缓存位于 PedigreeOperator 的拓扑遍历。[精确剖面](src/reml.cpp) · [随机比较](src/stochastic.cpp) · [B 校准](src/b_calibration.hpp) · [调参及输出](src/commands.cpp) · [缓存与亲缘计算](src/cache.cpp)
+
+在 cpp 目录执行以下命令，每次指定新的构建和输出目录。审查重放需要 Python、NumPy 及 SciPy。官方独立矩阵比较另需 pandas。OLD、NEW 均为绝对路径。
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+cmake -S . -B build045 -DCMAKE_BUILD_TYPE=Release -DARMADILLO_INCLUDE_DIR="$PWD/.deps/include"
+srun -n1 -c4 --mem=4200M cmake --build build045 -j4
+ctest --test-dir build045 -j2 --output-on-failure
+bash validation/v045/replay.sh "$OLD" before "$ISOLATED_PROTOTYPE"
+python3 tools/v045_reml.py "$OLD" "$NEW" before numeric
+python3 tools/v045_peak_cost.py "$OLD" "$NEW" before/hidden peak-cost
+python3 tools/v045_calibration.py "$NEW" before calibration
+python3 tools/v045_assays.py "$NEW" before assay-check
+python3 tools/v045_selection.py "$NEW" before prospective
+python3 validation/v045/replay/candidate_environment.py "$NEW" "$PWD" reassignment
+bash validation/v044/replay.sh "$NEW" previous
+```
+
 ## 0.4.4 数值与 CV 验收
 
 开工时本地与远端 cpp 均为 `b45012cdbcc7dc83580efd3152d1066195a45e80`，工作树干净。独立分支为 `dev/0.4.4`。在基线快照重新构建 Release，运行原 24 项 CTest 及附件的六个脚本，等位基因脚本另按指定 strict 参数重放。输出目录保留每个 fit 的完整结果和失败 stderr。[环境与指纹](validation/v044/environment.txt) · [基线原始摘要](validation/v044/before)

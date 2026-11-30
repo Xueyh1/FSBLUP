@@ -1,0 +1,2 @@
+Vu	Ve	lambda	status	profile_objective	reference	candidate	solver	varcomp	trace	contrast_loglik	score_prediction	score_col	scored_records_per_point
+1.8539110637531659	1.120541834312623	0.60442049040051182	approx-interior	NA	120000	30000	pcg	ai-reml	hutchinson	-109273.04578586438	u	trait	120000

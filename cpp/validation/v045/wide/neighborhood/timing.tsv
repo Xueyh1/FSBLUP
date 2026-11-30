@@ -1,0 +1,16 @@
+stage	seconds
+read_kernels	7.6833074019999996
+read_phenotype	0.21952675899999999
+cv_fold_fit_sum	20096.768775545999
+cv_copy_subset_sum	0
+cv_eigen_sum	0
+cv_reconstruction_sum	0
+cv_matrix_work_sum	0
+search	20111.170156833999
+fusion	0.27546241900000001
+nearPD_copy_subset	0
+nearPD_eigen	0
+nearPD_reconstruction	0
+nearPD_matrix_work	0
+final_reml_blup	961.55242258700002
+write	0.221219954

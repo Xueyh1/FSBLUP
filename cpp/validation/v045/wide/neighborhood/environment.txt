@@ -1,0 +1,10 @@
+2026-11-30T19:56:10+08:00
+master
+job=33836 policy=neighborhood
+pid 167022's current affinity list: 0,2,4,6,8,10,12,14,32,34,36,38,40,42,44,46
+   CPUAlloc=16 CPUEfctv=64 CPUTot=64 CPULoad=2.49
+   RealMemory=500000 AllocMem=69632 FreeMem=479737 Sockets=2 Boards=1
+fc381f2e5768d00c343bd915472e0635f3a2e611fe525920a5f3212b40692ffc  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v045/shipped/fsblup-0.4.5-linux-x86_64-glibc2.34/bin/fsblup
+d20efa91935865ec44da7b123f7adb8d50816e971a4b85cf0b1dcf65e6baa260  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/cache/manifest
+694c258c9e4c77bc5888e27e692efa856298087df33b45b8fe576db66c556e19  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/large.tsv
+6bba5336ed999a691817f9d492be4d4177f4308845cf8cbb00ea157c24dd4e31  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/pcg/wide150/A-150000-50000-9/large-folds.tsv
