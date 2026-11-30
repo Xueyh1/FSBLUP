@@ -66,6 +66,7 @@ struct PopulationKernel {
   size_t active_count = 0, pedigree_bound = 0;
   string certification = "operator", fallback_reason = "";
   double certification_mib = 0;
+  bool scalar_identity = false;
   TrainKernel restrict(const Ids &targets, const uvec &train, double cap,
                        double solver_mib = 0, size_t rhs_panel = 32) const;
 };

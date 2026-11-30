@@ -1,0 +1,33 @@
+--- a/cpp/src/cache.cpp
++++ b/cpp/src/cache.cpp
+@@ -352,6 +352,7 @@
+   std::vector<long> topo(n, -1);
+   diag.set_size(n);
+   d.set_size(n);
++  long prev_s=-2, prev_m=-2; double prev_r=0;
+   while (!ready.empty()) {
+     size_t orig = ready.front();
+     ready.pop();
+@@ -370,13 +371,16 @@
+     d[i] = 1 - .25 * ((s >= 0 ? diag[s] : 0) + (m >= 0 ? diag[m] : 0));
+     diag[i] = 1;
+     if (s >= 0 && m >= 0) {
+-      auto u = ancestors(s, sire, dam), v = ancestors(m, sire, dam);
+-      double r = 0;
+-      for (auto [j, w] : u) {
+-        auto it = v.find(j);
+-        if (it != v.end())
+-          r += w * d[j] * it->second;
++      if (s!=prev_s || m!=prev_m) {
++        auto u = ancestors(s, sire, dam), v = ancestors(m, sire, dam);
++        prev_r = 0;
++        for (auto [j, w] : u) {
++          auto it = v.find(j);
++          if (it != v.end()) prev_r += w * d[j] * it->second;
++        }
++        prev_s=s; prev_m=m;
+       }
++      double r=prev_r;
+       diag[i] += .5 * r;
+     }
+     require(d[i] >= 0, "negative Mendelian sampling variance");

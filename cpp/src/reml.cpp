@@ -14,6 +14,90 @@ Derivatives reml_derivatives(const Contrast &c, double g, double e) {
           .5 * mat{{arma::dot(energy, arma::square(c.eigen)), off},
                    {off, arma::accu(energy)}}};
 }
+// Profile the unknown overall variance out. Two compact charts cover [0,+inf]
+// in Ve/Vu, including both physical faces, without evaluating an infinite
+// ratio. On each chart d_i(t)=a_i+t*b_i, with a_i>0 and b_i>0. The three
+// positive sums in the derivative are monotone, so endpoint evaluations bound
+// every intervening slope. Discard an interval only when it cannot beat the
+// best likelihood within the stated numerical precision.
+Estimates spectral_profile(const Contrast &c, FitAudit &audit) {
+  const vec energy = arma::square(c.z);
+  const double n = c.z.n_elem, pivot = arma::mean(c.eigen);
+  require(c.eigen.min() > 0 && pivot > 0,
+          "positive contrast spectrum required");
+  vec scaled = c.eigen / pivot, one(n, arma::fill::ones);
+  Estimates best{0, 0, -INFINITY, ""};
+  size_t evaluations = 0;
+  struct Sample {
+    double t, lik, a, b, c;
+  };
+  for (bool reverse : {false, true}) {
+    const auto &base = reverse ? one : scaled, &slope = reverse ? scaled : one;
+    auto sample = [&](double t) {
+      if (++evaluations > 32768)
+        throw ProbeExhausted("stochastic precision insufficient: spectral "
+                             "profile interval budget exhausted");
+      ++audit.trials;
+      vec den = base + t * slope, inv = 1 / den;
+      double b = arma::dot(energy, inv), scale = b / n;
+      double lik =
+          -.5 * (n * (1 + std::log(scale)) + arma::accu(arma::log(den)));
+      if (lik > best.lik)
+        best = {scale * (reverse ? t : 1.) / pivot, scale * (reverse ? 1. : t),
+                lik,
+                t > 0     ? "interior"
+                : reverse ? "genetic-zero"
+                          : "residual-zero"};
+      return Sample{t, lik, arma::dot(energy, slope % arma::square(inv)), b,
+                    arma::dot(slope, inv)};
+    };
+    auto left = sample(0.), right = sample(1.);
+    std::vector<std::pair<Sample, Sample>> pending{{left, right}};
+    while (!pending.empty()) {
+      auto [lo, hi] = pending.back();
+      pending.pop_back();
+      double lower = .5 * (n * hi.a / lo.b - lo.c),
+             upper = .5 * (n * lo.a / hi.b - hi.c);
+      if (lower >= 0 || upper <= 0)
+        continue;
+      double w = hi.t - lo.t, tol = 2e-12 * (1 + std::abs(best.lik));
+      if (std::min(lo.lik + upper * w, hi.lik - lower * w) <= best.lik + tol)
+        continue;
+      double middle = .5 * (lo.t + hi.t);
+      if (!(lo.t < middle && middle < hi.t))
+        continue;
+      auto mid = sample(middle);
+      pending.emplace_back(mid, hi);
+      pending.emplace_back(lo, mid);
+    }
+  }
+  // Refine a winning interior stationary point at its local spectral scale.
+  if (best.g > 0 && best.e > 0) {
+    auto at = [&](double t) {
+      vec den = c.eigen + t, inv = 1 / den;
+      return n * arma::dot(energy, arma::square(inv)) / arma::dot(energy, inv) -
+             arma::accu(inv);
+    };
+    double t = best.e / best.g, lo = t, hi = t;
+    for (int j = 0; j < 24 && at(lo) < 0; ++j)
+      lo /= 1.02;
+    for (int j = 0; j < 24 && at(hi) > 0; ++j)
+      hi *= 1.02;
+    if (at(lo) >= 0 && at(hi) <= 0) {
+      for (int j = 0; j < 48; ++j) {
+        double mid = .5 * (lo + hi);
+        if (at(mid) > 0)
+          lo = mid;
+        else
+          hi = mid;
+      }
+      t = .5 * (lo + hi);
+      double g = arma::mean(energy / (c.eigen + t));
+      best = {g, g * t, reml_derivatives(c, g, g * t).lik, "interior"};
+    }
+  }
+  return best;
+}
 Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
                          const FitOptions &o, FitAudit &audit, bool spd) {
   auto evaluate = [&](double a, double b) {
@@ -91,6 +175,18 @@ Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
     peaks.push_back(profile((lo + hi) / 2));
     interior_bound = std::max(interior_bound, peaks.back().lik);
   }
+  std::optional<Estimates> spectral_winner;
+  if (spd && n <= 64 && c.eigen.min() > 0) {
+    auto global = spectral_profile(c, audit);
+    spectral_winner = global;
+    interior_bound = std::max(interior_bound, global.lik);
+    if (global.status == "interior" &&
+        (peaks.empty() ||
+         std::all_of(peaks.begin(), peaks.end(), [&](const Estimates &p) {
+           return p.lik < global.lik - 1e-10;
+         })))
+      peaks.push_back(global);
+  }
   double q = arma::mean(energy / (g * c.eigen + e));
   if (q < .01 || q > 100) {
     g *= q;
@@ -143,6 +239,14 @@ Estimates estimate_exact(const Contrast &c, size_t n, double g, double e,
         (it == 0 ||
          std::abs(d.lik - previous) <= o.score_tol * (1 + std::abs(d.lik)))) {
       record("interior", 0, 0, 0);
+      if (spectral_winner &&
+          spectral_winner->lik > d.lik + 2e-11 * (1 + std::abs(d.lik))) {
+        auto &best = *spectral_winner;
+        audit.steps.push_back({it, 0, best.g, best.e, best.lik, NAN, NAN, 0, 0,
+                               "adopt-spectrum-optimum"});
+        return best;
+      }
+
       if (!boundary.empty() && best_face().lik > d.lik + 1e-10)
         return accept_face();
       return {g, e, d.lik, "interior"};

@@ -864,8 +864,8 @@ TrainKernel PopulationKernel::restrict(const Ids &targets, const uvec &train,
   Ids keys;
   for (auto i : train)
     keys.push_back(targets[i]);
-  return {diagonal.elem(tr), training, cross,       dense,
-          std::move(keys),   nullptr,  train.n_elem};
+  return {diagonal.elem(tr), training, cross,        dense,
+          std::move(keys),   nullptr,  train.n_elem, scalar_identity};
 }
 PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
                                 PdPolicy policy, double cap) {
@@ -886,6 +886,11 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
         [immutable](const mat &x) -> mat { return (*immutable)(x) + 1e-6 * x; },
         std::move(pd)};
     result.pedigree_bound = whole;
+    result.scalar_identity =
+        b == 0 && (mode_name == "B" || (mode_name == "A" && a == 0)) &&
+        std::all_of(pa.begin(), pa.end(), [&](size_t j) {
+          return ped.sire[j] < 0 && ped.dam[j] < 0;
+        });
     result.retained_mib = (320. * whole + 128. * n + 64. * m) / 1048576.;
     return result;
   };

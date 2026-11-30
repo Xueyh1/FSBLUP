@@ -235,6 +235,8 @@ Model fit_dense(const mat &k, const uvec &ids, const mat &x, const vec &y,
                    return u;
                  },
                  [&] { return kt; }};
+  if (o.trace == "hutchinson" && op.diagonal.min() == op.diagonal.max())
+    op.scalar_identity = kt.is_diagmat();
   for (auto i : t)
     op.ids.push_back(o.ids ? (*o.ids)[i] : std::to_string(i));
   return fit_operator(op, x.rows(t), x, y.elem(t), o, a);

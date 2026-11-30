@@ -445,8 +445,7 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
     double ratio, g, e, gain, error, depth;
   };
   std::vector<Sample> samples;
-  for (int j = -8; j <= 8; ++j) {
-    double ratio = std::exp2(j * 1.5) * km;
+  auto sample = [&](double ratio) {
     double g = scale / (km + ratio), e = ratio * g;
     auto before = p.audit.matvec, rhs_before = p.audit.rhs;
     auto state = evaluate(p, x, y, g, e, count, false, !incumbent_ratio);
@@ -470,6 +469,62 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
     step.face_matvec = p.audit.matvec - before;
     step.comparison_rhs = p.audit.rhs - rhs_before;
     samples.push_back({ratio, g, e, gain, error, state.depth});
+  };
+  for (int j = -8; j <= 8; ++j)
+    sample(std::exp2(j * 1.5) * km);
+  if (x.n_rows > 64) {
+    // Ritz nodes inform the range but cannot certify a zero eigenvalue.
+    // Extend in powers of four on poorly covered scales and bisect sampled
+    // basins. Paired sampling, depth and checked-solve tests still govern
+    // adoption.
+    double low = km, high = km;
+    for (const auto &rule : p.rules) {
+      low = std::min(low, rule.second.nodes.min());
+      high = std::max(high, rule.second.nodes.max());
+    }
+    low = std::max(km * 1e-10, low / 4);
+    high = std::max(high * 4, km);
+    for (int side : {-1, 1}) {
+      double t = km * std::exp2(side * 12.);
+      for (int j = 0; side < 0 ? t > low : t < high; ++j) {
+        if (j == 14) {
+          best.unresolved = true;
+          break;
+        }
+        t *= side < 0 ? .25 : 4.;
+        sample(t);
+      }
+    }
+    auto by_ratio = [](const Sample &a, const Sample &b) {
+      return a.ratio < b.ratio;
+    };
+    std::sort(samples.begin(), samples.end(), by_ratio);
+    const auto coarse = samples;
+    size_t refined = 0;
+    for (size_t i = 1; i + 1 < coarse.size(); ++i) {
+      const auto &v = coarse[i];
+      if (v.gain <= coarse[i - 1].gain || v.gain <= coarse[i + 1].gain ||
+          v.gain + v.error < 0)
+        continue;
+      if (incumbent_ratio >= coarse[i - 1].ratio &&
+          incumbent_ratio <= coarse[i + 1].ratio)
+        continue;
+      if (refined++ == 4) {
+        best.unresolved = true;
+        break;
+      }
+      sample(std::sqrt(coarse[i - 1].ratio) * std::sqrt(v.ratio));
+      sample(std::sqrt(coarse[i + 1].ratio) * std::sqrt(v.ratio));
+    }
+    // An outward-rising edge beyond the explored spectral window needs
+    // more evidence before it can support acceptance of an interior mode.
+    if (incumbent_ratio &&
+        ((coarse.front().gain + coarse.front().error >= 0 &&
+          coarse.front().gain > coarse[1].gain + coarse.front().error) ||
+         (coarse.back().gain + coarse.back().error >= 0 &&
+          coarse.back().gain >
+              coarse[coarse.size() - 2].gain + coarse.back().error)))
+      best.unresolved = true;
   }
   // Insert the incumbent itself so a grid node in its basin is not
   // mistaken for an independent maximum when the paired SE is nonzero.
@@ -570,6 +625,12 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
   double zero_score = .5 * (arma::dot(residual, ky) / (scale * scale) -
                             (probes.traceK - arma::accu(qx % kq)) / scale);
   double zero_lik = -.5 * df * (std::log(scale) + 1);
+  if (k.scalar_identity) {
+    double part = scale / (1 + km);
+    a.steps.push_back(
+        {0, 0, part, part, zero_lik, 0, 0, 0, 0, "structural-scalar-identity"});
+    return {part, part, zero_lik, "unidentifiable;lambda=1"};
+  }
   // The identifiable kernel is the compression to the orthogonal
   // complement of X. The trace supplies its only possible scalar value.
   double scalar = (probes.traceK - arma::accu(qx % kq)) / df;
@@ -609,9 +670,12 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
   // infer nonsingularity from a collection of Ritz values.
   bool checked_spd = false, certified_spd = false;
   double endpoint_g = 0;
+  std::optional<Estimates> spectral_winner;
+  std::optional<Contrast> spectrum;
   auto residual_candidate = [&](const vec &incumbent,
                                 int iteration) -> std::optional<Estimates> {
     if (!checked_spd && x.n_rows <= 64) {
+      auto tick = std::chrono::steady_clock::now();
       mat dense(x.n_rows, x.n_rows);
       for (size_t j = 0; j < x.n_rows; ++j) {
         vec unit(x.n_rows, arma::fill::zeros);
@@ -627,12 +691,21 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
         residual_spectrum(dense, x, y, c.eigen, c.z);
         certified_spd = c.eigen.min() > 0;
         if (certified_spd) {
+          spectral_winner = spectral_profile(c, a);
+          auto &v = *spectral_winner;
+          a.steps.push_back({iteration, 0, v.g, v.e, v.lik, NAN, NAN, 0, 0,
+                             "exact-spectrum-best-" + v.status});
+          a.steps.back().face_matvec = x.n_rows;
           endpoint_g = arma::mean(arma::square(c.z) / c.eigen);
           auto face = reml_derivatives(c, endpoint_g, 0);
           if (face.score[1] * scale / df > o.score_tol)
             endpoint_g = 0;
+          spectrum = std::move(c);
         }
       }
+      a.comparison_seconds +=
+          std::chrono::duration<double>(std::chrono::steady_clock::now() - tick)
+              .count();
       checked_spd = true;
     }
     if (checked_spd && (!certified_spd || endpoint_g == 0))
@@ -681,6 +754,11 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
                   o.score_tol * (1 + std::abs(arma::mean(ell))))
         throw ProbeExhausted("stochastic precision insufficient: positive "
                              "residual floor sensitivity");
+    }
+    if (spectral_winner) {
+      // This face has beaten the current iterate on paired, checked solves.
+      // Compare it to the optimum over both charts on the SAME exact scale.
+      return *spectral_winner;
     }
     // The feasible face still has to beat credible interior rays.
     auto interior = compare_candidates(probes, x, y, ell, scale, km, count,
@@ -752,6 +830,15 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
         if (count >= o.max_probes)
           throw;
         count = std::min(count * 2, o.max_probes);
+        continue;
+      }
+      if (spectral_winner && spectral_winner->status == "interior" &&
+          spectral_winner->lik > zero_lik + 1e-10) {
+        g = spectral_winner->g;
+        e = spectral_winner->e;
+        restarted = true;
+        a.steps.push_back({it, 0, g, e, spectral_winner->lik, NAN, NAN, 0, 0,
+                           "interior-restart", count});
         continue;
       }
       auto best = compare_candidates(probes, x, y, face_lik, scale, km, count,
@@ -904,6 +991,13 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
           continue;
         }
       }
+      if (o.compare_interiors && spectral_winner &&
+          (boundary_g || boundary_e)) {
+        const auto &v = *spectral_winner;
+        a.steps.push_back({it, 0, v.g, v.e, v.lik, NAN, NAN, 0, 0,
+                           "certified-boundary-comparison", count});
+        return v;
+      }
       if (boundary_g || boundary_e) {
         auto best =
             compare_candidates(probes, x, y, cur.lik + .5 * design_logdet,
@@ -918,6 +1012,33 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
           more();
           continue;
         }
+      }
+      if (o.compare_interiors && spectral_winner && !boundary_g &&
+          !boundary_e) {
+        // A convergence test is local even if the current pair is interior.
+        // Once the full small spectrum is available, compare on that scale,
+        // independent of the Monte Carlo log-determinant offset.
+        auto tick = std::chrono::steady_clock::now();
+        const auto &best = *spectral_winner;
+        double here = reml_derivatives(*spectrum, g, e).lik;
+        double gain = best.lik - here;
+        bool adopt = gain > 2e-11 * (1 + std::abs(best.lik));
+        a.steps.push_back(
+            {it, 0, best.g, best.e, best.lik, NAN, NAN, 0, 0,
+             adopt ? "adopt-spectrum-optimum" : "compared-exact-spectrum",
+             count});
+        a.steps.back().face_gain = gain;
+        a.comparison_seconds += std::chrono::duration<double>(
+                                    std::chrono::steady_clock::now() - tick)
+                                    .count();
+        if (adopt) {
+          if (best.status != "interior")
+            return best;
+          // Keep the public approximate-interior status for this stochastic
+          // convergence path; the trace identifies the exact spectral adoption.
+          return {best.g, best.e, best.lik, "approx-interior"};
+        }
+        return {g, e, lik, "approx-interior"};
       }
       if (o.compare_interiors && !boundary_g && !boundary_e) {
         bool compact =

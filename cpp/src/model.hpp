@@ -59,6 +59,7 @@ struct TrainKernel {
   std::vector<std::string> ids;
   std::shared_ptr<const arma::mat> low_rank;
   size_t dense_column_cost = 0;
+  bool scalar_identity = false;
 };
 struct Contrast {
   arma::vec eigen, z;
@@ -73,6 +74,7 @@ struct Derivatives {
   arma::mat information;
 };
 double solver_workspace(size_t n, size_t targets, size_t p, const FitOptions &);
+Estimates spectral_profile(const Contrast &, FitAudit &);
 Derivatives reml_derivatives(const Contrast &, double g, double e);
 Estimates estimate_stochastic(const TrainKernel &, const arma::mat &,
                               const arma::vec &, double, double,
