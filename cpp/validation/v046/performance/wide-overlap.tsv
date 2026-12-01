@@ -1,0 +1,4 @@
+attempt	pair	N	candidates	k	percent	hit	max_du	max_dyhat
+attempt-34010-0	0	150000	30000	300	1	300	0.0	0.0
+attempt-34010-0	0	150000	30000	1500	5	1500	0.0	0.0
+attempt-34010-0	0	150000	30000	3000	10	3000	0.0	0.0

@@ -1,0 +1,16 @@
+pair	alpha	beta	uniform_valid	uniform_score	coarse_score	review_status	fine_score	fine_minus_uniform	uniform_reason	review_reason
+0	0.0	0.0	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.0	0.25	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.000000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.0	0.5	1	1.5440669656537271	1.5441124369432959	screened_out	nan	NA		NA
+0	0.0	0.75	1	1.5540339389301252	1.55404473831915	screened_out	nan	NA		NA
+0	0.0	1.0	1	1.5598799052309622	1.5598668796710762	screened_out	nan	NA		NA
+0	0.25	0.0	0	nan	nan	fit_failed	nan	NA	alpha=0.250000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.250000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+0	0.25	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.250000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.250000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+0	0.25	0.5	1	1.5168535613454694	1.5168829158233068	reviewed	1.5168535613454694	0.0		NA
+0	0.25	0.75	1	1.5259429164165783	1.525929137218704	screened_out	nan	NA		NA
+0	0.5	0.0	0	nan	nan	fit_failed	nan	NA	alpha=0.500000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.500000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+0	0.5	0.25	1	1.5093436712342803	1.5093990628158216	reviewed	1.5093436712342803	0.0		NA
+0	0.5	0.5	1	1.5259357117216672	1.5259227187377609	reviewed	1.5259357117216672	0.0		NA
+0	0.75	0.0	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.75	0.25	1	1.5259334006550014	1.5259206765637696	reviewed	1.5259334006550014	0.0		NA
+0	1.0	0.0	0	nan	nan	budget_unreviewed	nan	NA	alpha=1.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
