@@ -45,6 +45,7 @@ bool RunLog::debug_enabled() const {
 bool RunLog::trace_enabled() const {
   return impl->logger->should_log(spdlog::level::trace);
 }
+void RunLog::warn(const string &s) { impl->logger->warn("{}", s); }
 void RunLog::error(const string &s) { impl->logger->error("{}", s); }
 void RunLog::verify() {
   impl->logger->flush();

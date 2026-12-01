@@ -1012,6 +1012,14 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
         pop, diagonal + 1e-6,
         [immutable](const mat &x) -> mat { return (*immutable)(x) + 1e-6 * x; },
         std::move(pd)};
+    // For a matrix-free certificate the additive change is algebraic.
+    // Computing the denominator would require materializing the raw kernel.
+    for (auto &block : result.diagnostics)
+      if (block.block == "K" && !block.projected &&
+          !std::isfinite(block.raw_change_f)) {
+        block.raw_change_f = std::sqrt(double(n)) * 1e-6;
+        block.raw_max_change = 1e-6;
+      }
     result.pedigree_bound = whole;
     result.scalar_identity =
         b == 0 && (mode_name == "B" || (mode_name == "A" && a == 0)) &&

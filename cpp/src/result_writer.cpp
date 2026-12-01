@@ -72,7 +72,8 @@ void write_pd(const fs::path &dir, const Fusion &fusion, PdPolicy policy) {
   write_file(dir / "pd.tsv", [&](std::ostream &f) {
     f << "block\tpolicy\taction\tjitter\titerations\tconverged\tmin_eigen_raw"
          "\tmin_eigen_used\tnormF\trelative_normF\tmax_abs_change\trel_"
-         "tol\tscope\n";
+         "tol\tscope\tused_minus_raw_normF\tused_minus_raw_relative_normF"
+         "\tused_minus_raw_max_abs\n";
     auto optional_value = [&](double x) {
       if (std::isfinite(x))
         f << x;
@@ -89,12 +90,51 @@ void write_pd(const fs::path &dir, const Fusion &fusion, PdPolicy policy) {
       f << '\t' << d.norm_f << '\t' << d.relative_norm_f << '\t'
         << d.max_abs_change << '\t';
       optional_value(d.rel_tol);
-      f << "\tfull\n";
+      f << "\tfull\t";
+      optional_value(d.raw_change_f);
+      f << '\t';
+      optional_value(d.raw_relative_f);
+      f << '\t';
+      optional_value(d.raw_max_change);
+      f << '\n';
     }
   });
 }
+void write_kernel_impact(std::ostream &out, const Fusion &k, bool header) {
+  if (header) {
+    out << "\tk_pd_action\tk_projection_relative_normF\tk_used_minus_raw_normF"
+           "\tk_used_minus_raw_relative_normF\tk_used_minus_raw_max_abs";
+    return;
+  }
+  auto it = std::find_if(k.pd_blocks.begin(), k.pd_blocks.end(),
+                         [](const PdBlock &b) { return b.block == "K"; });
+  require(it != k.pd_blocks.end(), "missing final K certificate");
+  out << '\t' << (it->projected ? "nearPD" : "jitter") << '\t'
+      << it->relative_norm_f;
+  for (double value : {it->raw_change_f, it->raw_relative_f, it->raw_max_change}) {
+    out << '\t';
+    if (std::isfinite(value))
+      out << value;
+    else
+      out << "NA";
+  }
+}
 void write_fusion_audit(const fs::path &dir, const Fusion &k, PdPolicy policy,
-                        BCalibration calibration, const string &mode) {
+                        BCalibration calibration, const string &mode, RunLog *log) {
+  const auto &c = k.calibration;
+  constexpr double caution = 1e-8;
+  if (log && c.s < 0)
+    log->warn("B calibration has negative slope; the calibrated omics covariance may be indefinite");
+  if (log && c.o_gap_scaled <= caution)
+    log->warn("B calibration: small dimensionless omics moment gap; slope is sensitive to perturbations");
+  if (log && c.g_gap_scaled <= caution)
+    log->warn("B calibration: small dimensionless genomic moment gap; calibrated omics contrast is small");
+  if (log)
+    for (const auto &block : k.pd_blocks)
+      if (block.relative_norm_f >= .05)
+        log->warn(block.block + " nearPD changed the jittered covariance by " +
+                  std::to_string(100 * block.relative_norm_f) +
+                  "% in Frobenius norm");
   if (mode == "B")
     write_file(dir / "b_calibration.tsv", [&](std::ostream &out) {
       auto &c = k.calibration;
@@ -108,13 +148,17 @@ void write_fusion_audit(const fs::path &dir, const Fusion &k, PdPolicy policy,
       out << "method\tapplied\tg_all_mean\tg_diag_mean\to_all_mean\to_diag_"
              "mean\tslope\tshift_all_entries\tafter_all_mean\tafter_diag_"
              "mean\tpd_policy\tpd_action\tgss_relative_normF\tk_relative_"
-             "normF\tnegative_slope\tprojection_ge_5pct\n"
+             "normF\tnegative_slope\tprojection_ge_5pct\to_scaled_moment_gap"
+             "\tg_scaled_moment_gap\till_conditioned_denominator\tnear_zero_genomic_contrast\n"
           << calibration_name(calibration) << '\t' << std::isfinite(c.s) << '\t'
           << c.g_mean << '\t' << c.g_diag << '\t' << c.o_mean << '\t'
           << c.o_diag << '\t' << c.s << '\t' << c.t << '\t' << c.after_mean
           << '\t' << c.after_diag << '\t' << policy_name(policy) << '\t'
           << field(k.correction) << '\t' << gss << '\t' << final_k << '\t'
-          << (c.s < 0) << '\t' << (std::max(gss, final_k) >= .05) << '\n';
+          << (c.s < 0) << '\t' << (std::max(gss, final_k) >= .05) << '\t'
+          << c.o_gap_scaled << '\t' << c.g_gap_scaled << '\t'
+          << (c.o_gap_scaled <= caution) << '\t' << (c.g_gap_scaled <= caution)
+          << '\n';
     });
   write_pd(dir, k, policy);
 }

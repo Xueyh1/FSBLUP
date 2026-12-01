@@ -52,7 +52,8 @@ void write_cv_workspace(const fs::path &, const CVWorkspace &);
 void write_audits(const fs::path &, const std::vector<const FitAudit *> &,
                   const FitOptions &, const string &);
 void write_fusion_audit(const fs::path &, const Fusion &, PdPolicy,
-                        BCalibration, const string &);
+                        BCalibration, const string &, RunLog *);
+void write_kernel_impact(std::ostream &, const Fusion &, bool header);
 void write_search(const fs::path &, const Tuning &, PdPolicy, bool,
                   const Fusion &, const FitOptions &, size_t, const Ids &,
                   const std::vector<bool> &, size_t, bool, double, double);

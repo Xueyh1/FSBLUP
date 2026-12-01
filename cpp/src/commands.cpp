@@ -332,7 +332,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
       << mode << '\t' << a << '\t' << b << '\t' << k.correction << '\t'
       << policy_name(policy) << "\tfull\n";
   });
-  write_fusion_audit(dir, k, policy, calibration, mode);
+  write_fusion_audit(dir, k, policy, calibration, mode, tm.log);
   if (tm.log)
     tm.log->info("scope=full pd=" + k.correction);
   if (cmd == "fuse" || opt.has("write-k")) {
@@ -400,7 +400,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     write_file(dir / "model.tsv", [&](std::ostream &g) {
       g << "Vu\tVe\tlambda\tstatus\tprofile_"
            "objective\treference\tcandidate\tsolver\tvarcomp\ttrace\tcontrast_"
-           "loglik\tscore_prediction\tscore_col\tscored_records_per_point\n"
+           "loglik\tscore_prediction\tscore_col\tscored_records_per_point";
+      write_kernel_impact(g, k, true);
+      g << '\n'
         << m.vu << '\t' << m.ve << '\t' << m.lambda << '\t' << m.status << '\t';
       if (std::isfinite(m.objective))
         g << m.objective;
@@ -413,7 +415,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
                 : opts.trace)
         << '\t' << audit.final_lik << '\t' << (opts.score_yhat ? "yhat" : "u")
         << '\t' << field(opt.get("score-col", opt.get("trait"))) << '\t'
-        << scored_records << '\n';
+        << scored_records;
+      write_kernel_impact(g, k, false);
+      g << '\n';
     });
     write_file(dir / "fixed.tsv", [&](std::ostream &h) {
       h << "term\testimate\n";

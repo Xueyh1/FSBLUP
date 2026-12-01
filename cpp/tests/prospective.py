@@ -1,6 +1,6 @@
 """Compare deployment-matched built-in CV to two independently prepared folds."""
 
-import csv, subprocess, sys, tempfile, math
+import csv, itertools, subprocess, sys, tempfile, math
 from pathlib import Path
 
 exe = Path(sys.argv[1])
@@ -62,8 +62,10 @@ with tempfile.TemporaryDirectory() as tmp:
         ["alpha", "beta", "lambda"],
         [(0.25, 0.5, 1), (0, 1, 1), (0, 0, 1), (0.25, 0, 1)],
     )
+    truth = {r["ID"]: float(r["trait"]) for r in obs}
+    results = []
     for method in ("legacy-bb000", "match-moments"):
-        for backend in ("operator", "dense"):
+        for backend, target in itertools.product(("operator", "dense"), ("u", "yhat")):
             base = [
                 "fit",
                 "--pd-policy",
@@ -77,7 +79,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "--b-calibration",
                 method,
             ]
-            dest = d / (method + backend)
+            dest = d / (method + backend + target)
             run(
                 [
                     *base,
@@ -90,7 +92,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     "--weight-menu",
                     d / "menu",
                     "--score-prediction",
-                    "yhat",
+                    target,
                     "--metric",
                     "rmse",
                     "--omics-availability",
@@ -125,7 +127,15 @@ with tempfile.TemporaryDirectory() as tmp:
                     o,
                 )
                 pred = {r["id"]: r for r in read(o / "predictions.tsv")}
-                for v in read(dest / "cv_predictions" / f"{a}_{b}_1_r1f1.tsv"):
+                validation = read(dest / "cv_predictions" / f"{a}_{b}_1_r1f1.tsv")
+                assert {v["id"] for v in validation} == ref - train
+                mse = sum((float(pred[v["id"]][target]) - truth[v["id"]])**2
+                          for v in validation) / len(validation)
+                assert abs(math.sqrt(mse) - float(r["r1f1"])) < 4e-8
+                for v in validation:
+                    results.append((method, backend, target, a, b, v["id"],
+                                    v["u"], pred[v["id"]]["u"], v["yhat"],
+                                    pred[v["id"]]["yhat"], r["r1f1"], math.sqrt(mse)))
                     for k in ["u", "yhat"]:
                         assert abs(float(v[k]) - float(pred[v["id"]][k])) < 4e-8, (
                             method,
@@ -144,3 +154,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                 )
                                 < 1e-12
                             )
+    if len(sys.argv) == 3:
+        table(Path(sys.argv[2]), ["method", "backend", "score", "alpha", "beta", "id",
+              "fold_u", "external_u", "fold_yhat", "external_yhat", "fold_rmse",
+              "external_rmse"], results)

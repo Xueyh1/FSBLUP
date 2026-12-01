@@ -245,8 +245,22 @@ mat adjusted(const mat &raw, PdPolicy policy, PdDiagnostics diagnostics,
                             std::chrono::steady_clock::now() - start)
                             .count();
       d.max_abs_change = arma::abs(result.matrix - k).max();
+      k = result.matrix - raw;
+      d.raw_change_f = arma::norm(k, "fro");
+      d.raw_max_change = arma::abs(k).max();
+      const double raw_norm = arma::norm(raw, "fro");
+      if (raw_norm > 0)
+        d.raw_relative_f = d.raw_change_f / raw_norm;
     }
     return std::move(result.matrix);
+  }
+  if (diagnostics == PdDiagnostics::full) {
+    const vec delta = k.diag() - raw.diag();
+    d.raw_change_f = arma::norm(delta);
+    d.raw_max_change = arma::abs(delta).max();
+    const double raw_norm = arma::norm(raw, "fro");
+    if (raw_norm > 0)
+      d.raw_relative_f = d.raw_change_f / raw_norm;
   }
   return k;
 }

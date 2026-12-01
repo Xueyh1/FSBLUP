@@ -66,6 +66,8 @@ struct PdBlock {
   double min_raw = NAN, min_used = NAN, rel_tol = NAN;
   PdTimes timing;
   double norm_f = 0., relative_norm_f = 0., max_abs_change = 0.;
+  // Includes jitter. Matrix-free certificates can omit the full raw norm.
+  double raw_change_f = NAN, raw_relative_f = NAN, raw_max_change = NAN;
 };
 struct FullProjectionRequired : std::runtime_error {
   using std::runtime_error::runtime_error;
