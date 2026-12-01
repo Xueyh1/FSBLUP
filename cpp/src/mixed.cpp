@@ -1,12 +1,11 @@
 #include "design.hpp"
 #include "linear.hpp"
 #include "trait_plan.hpp"
+extern "C" int openblas_get_num_threads();
 namespace fsb {
-double solver_workspace(size_t n, size_t targets, size_t p,
-                        const FitOptions &o) {
+static double scalar_workspace(size_t n, size_t targets, size_t p,
+                               const FitOptions &o) {
   double work = 8. * n * (14 + 4. * p) + 16. * targets * p;
-  if (o.design_panel > 1)
-    work += 80. * n * std::min(p, o.design_panel);
   if (o.preconditioner == "nystrom")
     work += 48. * n * std::min(double(n), double(o.rank));
   if (o.trace == "hutchinson") {
@@ -23,6 +22,31 @@ double solver_workspace(size_t n, size_t targets, size_t p,
   }
   if (o.solver == "direct" || (o.trace == "exact" && o.varcomp != "fixed"))
     work += 160. * n * n;
+  return work;
+}
+size_t design_panel_width(size_t n, size_t targets, size_t p,
+                          const FitOptions &o) {
+  if (o.design_panel)
+    return std::max<size_t>(1, std::min(o.design_panel, p));
+  if (n < 32 || p < 2 || o.solver != "pcg" || o.trace_rhs)
+    return 1;
+  size_t desired =
+      o.streamed_design
+          ? 16
+          : std::min(16, 2 * std::max(1, openblas_get_num_threads()));
+  double available =
+      o.memory_mb * 1048576. - scalar_workspace(n, targets, p, o);
+  size_t width = 1;
+  while (width * 2 <= std::min(desired, p) && 160. * n * width < available)
+    width *= 2;
+  return width;
+}
+double solver_workspace(size_t n, size_t targets, size_t p,
+                        const FitOptions &o) {
+  double work = scalar_workspace(n, targets, p, o);
+  size_t width = design_panel_width(n, targets, p, o);
+  if (width > 1 || o.design_panel > 1)
+    work += 80. * n * width;
   return work;
 }
 namespace {
@@ -226,9 +250,13 @@ void reset_fit_audit(FitAudit &audit, size_t n) {
 } // namespace
 
 Model fit_operator(const TrainKernel &input, const mat &training,
-                   const mat &targets, const vec &y, const FitOptions &o,
-                   FitAudit &audit) {
+                   const mat &targets, const vec &y,
+                   const FitOptions &requested, FitAudit &audit) {
+  auto o = requested;
+  o.design_panel =
+      design_panel_width(y.n_elem, targets.n_rows, targets.n_cols, requested);
   reset_fit_audit(audit, y.n_elem);
+  audit.actual_design_panel = o.design_panel;
   require(training.n_rows == y.n_elem && input.diagonal.n_elem == y.n_elem &&
               y.is_finite(),
           "invalid training response");
@@ -248,12 +276,19 @@ PreparedTraitFit prepare_trait_fits(TrainKernel kernel, const mat &training,
   require(kernel.diagonal.n_elem == training.n_rows &&
               kernel.ids.size() == training.n_rows,
           "trait plan training dimensions or IDs mismatch");
+  options.design_panel = design_panel_width(training.n_rows, targets.n_rows,
+                                            targets.n_cols, options);
+  setup.actual_design_panel = options.design_panel;
   check_workspace(training.n_rows, targets.n_rows, targets.n_cols, options,
                   setup);
   BalancedDesign design(training, targets);
   vec intercept_column = original_intercept(targets, design);
   if (options.preconditioner == "nystrom")
     prepare_nystrom(kernel, options, setup);
+  // CV checkpoints can contain a spectral rule for one particular response.
+  // A trait plan may serve independent responses concurrently.
+  options.cv_checkpoint.reset();
+  options.read_cv_checkpoint = false;
   options.ids = nullptr; // Training probe identity is owned by kernel.ids.
   return [kernel = std::move(kernel), design = std::move(design),
           intercept_column = std::move(intercept_column),
@@ -261,6 +296,7 @@ PreparedTraitFit prepare_trait_fits(TrainKernel kernel, const mat &training,
           mib = setup.workspace_mib](const vec &y, FitAudit &audit) {
     reset_fit_audit(audit, y.n_elem);
     audit.workspace_mib = mib;
+    audit.actual_design_panel = options.design_panel;
     if (options.preconditioner == "nystrom")
       audit.prec_rank = kernel.low_rank->n_cols;
     return fit_with_design(kernel, design, intercept_column, y, options, audit);

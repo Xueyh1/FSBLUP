@@ -42,7 +42,8 @@ std::optional<Screening> screening_options(const Options &, const FitOptions &,
 FitOptions fit_options(const Options &, Timing &);
 PdPolicy read_policy(const Options &);
 const char *policy_name(PdPolicy);
-size_t feature_panel(const FitOptions &, size_t n);
+size_t feature_panel(const FitOptions &, size_t n, size_t targets,
+                     size_t columns);
 CVWorkspace plan_cv_workspace(const Layers &, const Layers &, size_t refs,
                               const mat &design, const std::vector<Fold> &,
                               const FitOptions &, const Cache *,

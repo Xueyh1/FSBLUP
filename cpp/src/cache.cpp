@@ -1,4 +1,5 @@
 #include "cache.hpp"
+#include "cached_file.hpp"
 #include "omics.hpp"
 #include <fstream>
 #include <iomanip>
@@ -204,7 +205,8 @@ const std::vector<string> files = {
     "ped.tsv", "G.bin",   "G.shape",   "G.ids.tsv",   "G.stats.tsv",
     "O.bin",   "O.shape", "O.ids.tsv", "O.stats.tsv", "sources.tsv"};
 PedigreeOperator load_pedigree(const fs::path &dir, double cap,
-                               uint64_t &verified) {
+                               uint64_t &verified, const CachedFile &genotype,
+                               const CachedFile &omics) {
   size_t rows = 0;
   scan_table(
       dir / "ped.tsv", [](auto &) {},
@@ -223,9 +225,12 @@ PedigreeOperator load_pedigree(const fs::path &dir, double cap,
   bool topology = line == "fsblup-cache 3 little-endian";
   auto verify = [&](const string &file) {
     string hash, key;
-    require(bool(f >> hash >> key) && key == file && hash == digest(dir / file),
+    auto path = file == "G.bin"   ? genotype.path()
+                : file == "O.bin" ? omics.path()
+                                  : dir / file;
+    require(bool(f >> hash >> key) && key == file && hash == digest(path),
             "cache integrity failure: " + file);
-    verified += fs::file_size(dir / file);
+    verified += fs::file_size(path);
   };
   for (const auto &file : files)
     verify(file);
@@ -263,9 +268,11 @@ PedigreeOperator load_pedigree(const fs::path &dir, double cap,
   unique_ids(ped.ids);
   return ped;
 }
-FeatureFile load_features(const fs::path &dir, string layer, double cap) {
+FeatureFile load_features(const fs::path &dir, string layer, double cap,
+                          std::shared_ptr<const CachedFile> payload) {
   FeatureFile f;
-  f.path = dir / (layer + ".bin");
+  f.backing = std::move(payload);
+  f.path = f.backing->path();
   std::ifstream shape(dir / (layer + ".shape"));
   size_t n = 0;
   double denom;
@@ -699,9 +706,30 @@ void prepare_cache(const fs::path &pedigree, const fs::path &snp,
     f << digest(dir / "topology.tsv") << " topology.tsv\n";
   });
 }
-Cache::Cache(const fs::path &dir, double cap)
-    : ped(load_pedigree(dir, cap, verified_bytes)),
-      g(load_features(dir, "G", cap)), o(load_features(dir, "O", cap)) {
+struct CacheStorage {
+  CachedFile directory;
+  const std::shared_ptr<const CachedFile> genotype, omics;
+  uint64_t verified_bytes = 0;
+  PedigreeOperator ped;
+  FeatureFile g, o;
+  CacheIO io;
+  string coverage, raw_hash;
+  fs::path raw_fpkm;
+  explicit CacheStorage(const fs::path &dir, double cap);
+  void validate() const {
+    genotype->validate();
+    omics->validate();
+  }
+};
+CacheStorage::CacheStorage(const fs::path &root, double cap)
+    : directory(root, true),
+      genotype(std::make_shared<CachedFile>(directory.path() / "G.bin")),
+      omics(std::make_shared<CachedFile>(directory.path() / "O.bin")),
+      ped(load_pedigree(directory.path(), cap, verified_bytes, *genotype,
+                        *omics)),
+      g(load_features(directory.path(), "G", cap, genotype)),
+      o(load_features(directory.path(), "O", cap, omics)) {
+  auto dir = directory.path();
   auto sources = read_table(dir / "sources.tsv");
   if (std::find(sources.header.begin(), sources.header.end(), "grm_method") !=
       sources.header.end())
@@ -720,6 +748,15 @@ Cache::Cache(const fs::path &dir, double cap)
   }
   coverage = Layers{{ped.ids, {}}, {g.ids, {}}, {o.ids, {}}}.mode();
 }
+Cache::Cache(std::shared_ptr<CacheStorage> data)
+    : storage(std::move(data)), verified_bytes(storage->verified_bytes),
+      ped(storage->ped), g(storage->g), o(storage->o), io(storage->io),
+      coverage(storage->coverage), raw_fpkm(storage->raw_fpkm),
+      raw_hash(storage->raw_hash) {}
+Cache::Cache(const fs::path &dir, double cap)
+    : Cache(std::make_shared<CacheStorage>(dir, cap)) {
+  storage->validate();
+}
 Kernel Cache::training_omics(const Ids &ids, double cap) {
   require(!ids.empty(), "no assayed training IDs for masked calibration");
   if (ids.size() == 1)
@@ -734,7 +771,8 @@ Kernel Cache::training_omics(const Ids &ids, double cap) {
   };
   mat features;
   if (!raw_hash.empty()) {
-    require(fs::exists(raw_fpkm) && digest(raw_fpkm) == raw_hash,
+    CachedFile raw(raw_fpkm);
+    require(digest(raw.path()) == raw_hash,
             "training-only FPKM filtering needs the authenticated raw assays; "
             "rebuild this cache with prepare");
     std::unordered_map<string, size_t> index;
@@ -742,7 +780,7 @@ Kernel Cache::training_omics(const Ids &ids, double cap) {
       index.emplace(ids[i], i);
     size_t seen = 0;
     scan_table(
-        raw_fpkm,
+        raw.path(),
         [&](const Ids &h) {
           check(h.size() - 1);
           features.set_size(ids.size(), h.size() - 1);
@@ -755,6 +793,7 @@ Kernel Cache::training_omics(const Ids &ids, double cap) {
           for (size_t j = 1; j < row.size(); ++j)
             features(it->second, j - 1) = missing(row[j]) ? 0 : number(row[j]);
         });
+    raw.validate();
     require(seen == ids.size(), "missing raw training assays");
   } else {
     // Z-scoring is invariant to the stored positive per-column affine
@@ -996,6 +1035,44 @@ TrainKernel PopulationKernel::restrict(const Ids &targets, const uvec &train,
 PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
                                 PdPolicy policy, double cap,
                                 const Kernel *available_omics) {
+  // Store a snapshot of metadata handles and configuration. Every public
+  // product (including products produced later by restrict) retains it.
+  auto owner = std::make_shared<const Cache>(*this);
+  storage->validate();
+  auto result =
+      owner->prepare_snapshot(pop, a, b, policy, cap, available_omics);
+  result.streamed_design = streaming;
+  storage->validate();
+  auto retain = [owner](Product fn) -> Product {
+    return [owner, fn = std::move(fn)](const mat &rhs) -> mat {
+      owner->storage->validate();
+      mat y = fn(rhs);
+      owner->storage->validate();
+      return y;
+    };
+  };
+  result.apply = retain(std::move(result.apply));
+  if (result.train_apply)
+    result.train_apply = [owner, retain, make = std::move(result.train_apply)](
+                             const uvec &tr, double cap) {
+      return retain(make(tr, cap));
+    };
+  if (result.common_products)
+    result.common_products = [owner, retain,
+                              make = std::move(result.common_products)](
+                                 const uvec &tr, const uvec &ix,
+                                 const uvec &local, double cap, size_t rhs) {
+      owner->storage->validate();
+      auto pair = make(tr, ix, local, cap, rhs);
+      owner->storage->validate();
+      return ProductPair{retain(std::move(pair.train)),
+                         retain(std::move(pair.cross))};
+    };
+  return result;
+}
+PopulationKernel Cache::prepare_snapshot(const Ids &pop, double a, double b,
+                                         PdPolicy policy, double cap,
+                                         const Kernel *available_omics) const {
   auto pa = positions(ped.ids, pop);
   auto mode_name = available_omics ? "B" : mode();
   size_t n = pop.size(), whole = ped.ids.size(),

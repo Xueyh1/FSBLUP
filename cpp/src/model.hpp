@@ -18,6 +18,7 @@ struct FitOptions {
          slq_batch = 1, design_panel = 1;
   std::shared_ptr<ProbeCheckpoint> cv_checkpoint;
   bool read_cv_checkpoint=false;
+  bool streamed_design = false;
   bool score_yhat = false;
   bool record_logdet_samples = false, likelihood_screen = false;
   bool compare_interiors = true;
@@ -55,6 +56,7 @@ struct FitAudit {
       worst_true_ratio = ratio;
   }
   double residual_ratio = 0, projected_residual = 0, orthogonality = 0;
+  size_t actual_design_panel = 1;
   int scale_exponent = 0;
   size_t fixed_rank = 0, updates = 0, cross_rhs = 0;
   double operator_seconds = 0, workspace_mib = 0, estimation_seconds = 0,
@@ -92,6 +94,8 @@ struct Derivatives {
   arma::vec score;
   arma::mat information;
 };
+size_t design_panel_width(size_t n, size_t targets, size_t p,
+                          const FitOptions &);
 double solver_workspace(size_t n, size_t targets, size_t p, const FitOptions &);
 Estimates spectral_profile(const Contrast &, FitAudit &);
 Derivatives reml_derivatives(const Contrast &, double g, double e);

@@ -25,7 +25,7 @@ const char *help = R"(fsblup 0.4.7
   --b-calibration legacy-bb000|match-moments  Calibrate O on measured Gss (mode B).
   --omics-availability as-observed|mask-validation-omics  Fold assay availability.
   prepare: --parent-cache-slots N   Repeated parent-pair table capacity, 0 disables it.
-  --design-panel N   Batch fixed-effect PCG right-hand sides (default 1).
+  --design-panel N|auto   Batch fixed-effect PCG right-hand sides (default 1).
   --final-fit-policy strict|retry  Independent deployment settings after weight selection.
   --final-probes N --final-max-probes N --final-attempts N --final-max-depth N
   --final-reml-maxiter N --final-reml-tol X --final-mc-tol X --final-slq-depth N

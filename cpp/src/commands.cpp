@@ -386,7 +386,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
               p.ids, p.ref, cap,
               solver_workspace(p.ref.n_elem, p.ids.size(), p.x.n_cols, opts) /
                   1048576.,
-              feature_panel(opts, p.ref.n_elem));
+              feature_panel(opts, p.ref.n_elem, p.ids.size(), p.x.n_cols));
           return fit_operator(op, p.x.rows(p.ref), p.x, p.y.elem(p.ref), opts,
                               audit);
         } else

@@ -19,7 +19,7 @@ CVWorkspace plan_cv_workspace(const Layers &layers, const Layers &l,
   size_t ntrain = 0;
   for (const auto &fold : folds)
     ntrain = std::max(ntrain, size_t(fold.train.n_elem));
-  size_t panel = feature_panel(opts, ntrain);
+  size_t panel = feature_panel(opts, ntrain, n, design.n_cols);
   double base = 0;
   if (cache) {
     shared = (256. * layers.a.ids.size() + 32. * cache->g.columns +

@@ -14,7 +14,7 @@ void write_audits(const fs::path &dir,
          "Ve\tpreconditioner\tprec_rank\tzero_rhs\tresidual_restarts\tcentered_"
          "solves\trtol\tatol\tprobe_seed\tprobe_solver\ttrace_"
          "stride\tupdates\tcross_rhs\tstatus\trequested_Vu\trequested_"
-         "Ve\tlikelihood_comparison_s\tmode_policy\tstage\n";
+         "Ve\tlikelihood_comparison_s\tmode_policy\tstage\tactual_design_panel\n";
     for (auto *audit : audits) {
       const auto &a = *audit;
       f << a.context << '\t' << o.solver << '\t' << o.varcomp << '\t' << a.n
@@ -38,7 +38,8 @@ void write_audits(const fs::path &dir,
         << (o.trace == "hutchinson"
                 ? (o.compare_interiors ? "compare" : "local")
                 : "exact")
-        << '\t' << (a.stage.empty() ? "fit" : a.stage) << '\n';
+        << '\t' << (a.stage.empty() ? "fit" : a.stage) << '\t'
+        << a.actual_design_panel << '\n';
     }
   });
   write_file(dir / (prefix + "reml_trace.tsv"), [&](std::ostream &f) {

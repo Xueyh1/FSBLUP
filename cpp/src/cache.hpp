@@ -26,7 +26,9 @@ struct CacheIO {
   std::atomic<uint64_t> phase_bytes[4]{};
   std::atomic<uint64_t> bytes{0}, reads{0}, read_ns{0}, decode_ns{0};
 };
+class CachedFile;
 struct FeatureFile {
+  std::shared_ptr<const CachedFile> backing;
   fs::path path;
   Ids ids;
   size_t columns;
@@ -70,21 +72,30 @@ struct PopulationKernel {
   string certification = "operator", fallback_reason = "";
   double certification_mib = 0;
   bool scalar_identity = false;
+  bool streamed_design = false;
   Calibration calibration;
   TrainKernel restrict(const Ids &targets, const uvec &train, double cap,
                        double solver_mib = 0, size_t rhs_panel = 32) const;
 };
+struct CacheStorage;
 struct Cache {
-  uint64_t verified_bytes = 0;
-  PedigreeOperator ped;
-  FeatureFile g, o;
-  CacheIO io;
+private:
+  std::shared_ptr<CacheStorage> storage;
+  explicit Cache(std::shared_ptr<CacheStorage>);
+  PopulationKernel prepare_snapshot(const Ids &, double, double, PdPolicy,
+                                    double, const Kernel *) const;
+
+public:
+  const uint64_t &verified_bytes;
+  const PedigreeOperator &ped;
+  const FeatureFile &g, &o;
+  CacheIO &io;
   bool streaming = false, resident = false;
   explicit Cache(const fs::path &, double cap);
-  string coverage;
+  const string &coverage;
   BCalibration calibration = BCalibration::legacy;
-  fs::path raw_fpkm;
-  string raw_hash;
+  const fs::path &raw_fpkm;
+  const string &raw_hash;
   Kernel training_omics(const Ids &, double);
   const string &mode() const { return coverage; }
   Layers materialize(double cap);

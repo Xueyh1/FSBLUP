@@ -214,7 +214,8 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                                 solver_workspace(f.train.n_elem, refs.size(),
                                                  x.n_cols, fold_options) /
                                     1048576.,
-                                feature_panel(fold_options, f.train.n_elem));
+                                feature_panel(fold_options, f.train.n_elem,
+                                              refs.size(), x.n_cols));
               m = fit_operator(op, x.rows(f.train), x, y.elem(f.train),
                                settings(f), audit);
             } else {
@@ -264,7 +265,8 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                   solver_workspace(f.train.n_elem, refs.size(), p.x.n_cols,
                                    fold_options) /
                       1048576.,
-                  feature_panel(fold_options, f.train.n_elem));
+                  feature_panel(fold_options, f.train.n_elem, refs.size(),
+                                x.n_cols));
               return fit_operator(op, x.rows(f.train), x, y.elem(f.train),
                                   settings(f), audit);
             },

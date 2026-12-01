@@ -25,7 +25,9 @@ FitOptions fit_options(const Options &opt, Timing &tm) {
   o.rtol = number(opt.get("pcg-rtol", "1e-11"));
   o.atol = number(opt.get("pcg-atol", "1e-13"));
   require(o.rtol > 0 && o.atol >= 0, "invalid PCG tolerances");
-  o.design_panel = integer(opt.get("design-panel", "1"), 1);
+  auto panel = opt.get("design-panel", "1");
+  o.design_panel = panel == "auto" ? 0 : integer(panel, 1);
+  o.streamed_design = opt.get("cache-storage", "auto") == "stream";
   require(!opt.has("design-panel") || o.solver == "pcg",
           "--design-panel requires PCG");
   o.max_pcg = integer(opt.get("pcg-maxiter", "2000"), 1);
@@ -114,7 +116,7 @@ FitOptions fit_options(const Options &opt, Timing &tm) {
   }
   return o;
 }
-size_t feature_panel(const FitOptions &o, size_t n) {
+size_t feature_panel(const FitOptions &o, size_t n, size_t targets, size_t p) {
   size_t width = 1;
   if (o.trace == "hutchinson")
     width = std::max(o.batch, size_t(o.trace_rank));
@@ -122,7 +124,7 @@ size_t feature_panel(const FitOptions &o, size_t n) {
     width = 32;
   if (o.preconditioner == "nystrom")
     width = std::max(width, size_t(o.rank));
-  return std::min(std::max(width, o.design_panel), n);
+  return std::min(std::max(width, design_panel_width(n, targets, p, o)), n);
 }
 PdPolicy read_policy(const Options &opt) {
   auto value = opt.get("pd-policy", "strict");
