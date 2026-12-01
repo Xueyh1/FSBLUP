@@ -35,7 +35,10 @@ def table(path, header, records):
 
 def finished(arm, n, nref):
     fit = arm/"fit"
-    for line in (arm/"outputs.sha256").read_text().splitlines():
+    receipts = (arm/"outputs.sha256").read_text().splitlines()
+    assert sorted(Path(line.split(maxsplit=1)[1]).name for line in receipts) == [
+        "model.tsv","predictions.tsv","search.tsv","tuning.tsv"], arm
+    for line in receipts:
         checksum, source = line.split(maxsplit=1)
         assert digest(fit/Path(source).name) == checksum, (arm, source)
     model = first(fit/"model.tsv")
