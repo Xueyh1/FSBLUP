@@ -1,3 +1,5 @@
 # Linux binary receipt
 
 The initial verified archive was built from the eff8bba source snapshot. Its SHA and clean-root results are retained here. The installed `bin/fsblup` has SHA-256 `2a95ad6bfa1fe346e2ff2e1c29e89f38a3cda484678ffd7702a1c7f0ab35a6f4`. The wide jobs check this same installed executable. Packaging a later report or test-only revision changes the outer tarball. The checksum beside each distribution applies to that archive. The publication check extracts its program and compares it byte-for-byte with the already tested ELF.
+
+The isolated glibc 2.34 environment also executed the fold-seed 91, probe-seed 42 deployment. After the first 8-probe attempt reached its REML iteration limit, the 16-probe attempt generated exactly the same 192 ordered predictions as the host Release build. A second invocation with a single total kernel-product allowance exited with a budget failure and published no prediction file. The rerun command is `python3 validation/v047/reproduction/clean-refit.py ARCHIVE UBI9 INPUTS HOST_FIT NEW_OUTPUT`. [Receipt and commands](clean-refit)
