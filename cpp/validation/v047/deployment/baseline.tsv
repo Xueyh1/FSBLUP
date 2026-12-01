@@ -1,0 +1,17 @@
+run	fold_seed	probe_seed	budget	storage	oracle_a	oracle_b	selected_a	selected_b	winner_differs	winner_outside_review	reviewed	Spearman	oracle_regret	max_du	max_dyhat	hit1	k1	hit5	k5	hit10	k10	exit	failure
+fold73-seed19-budget32-resident	73	19	32	resident	0.25	0.25	0.25	0.25	0	0	2	0.9999999999999999	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed19-budget32-stream	73	19	32	stream	0.25	0.25	0.25	0.25	0	0	2	0.9999999999999999	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed19-budget128-resident	73	19	128	resident	0.25	0.25	0.25	0.25	0	0	6	1.0	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed19-budget128-stream	73	19	128	stream	0.25	0.25	0.25	0.25	0	0	6	1.0	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed42-budget32-resident	73	42	32	resident	0.25	0.25	0.25	0.25	0	0	2	0.9999999999999999	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed42-budget32-stream	73	42	32	stream	0.25	0.25	0.25	0.25	0	0	2	0.9999999999999999	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed42-budget128-resident	73	42	128	resident	0.25	0.25	0.25	0.25	0	0	7	1.0	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold73-seed42-budget128-stream	73	42	128	stream	0.25	0.25	0.25	0.25	0	0	7	1.0	0.0	3.0788607219278674e-09	3.0941613715640415e-09	1	1	5	5	10	10	0	""
+fold91-seed19-budget32-resident	91	19	32	resident	0.25	0.5	0.25	0.5	0	0	1	nan	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic precision insufficient: probe budget exhausted
+fold91-seed19-budget32-stream	91	19	32	stream	0.25	0.5	0.25	0.5	0	0	1	nan	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic precision insufficient: probe budget exhausted
+fold91-seed19-budget128-resident	91	19	128	resident	0.25	0.5	0.25	0.5	0	0	3	1.0	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic precision insufficient: probe budget exhausted
+fold91-seed19-budget128-stream	91	19	128	stream	0.25	0.5	0.25	0.5	0	0	3	1.0	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic precision insufficient: probe budget exhausted
+fold91-seed42-budget32-resident	91	42	32	resident	0.25	0.5	0.25	0.5	0	0	2	0.9999999999999999	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic REML iteration-limit
+fold91-seed42-budget32-stream	91	42	32	stream	0.25	0.5	0.25	0.5	0	0	2	0.9999999999999999	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic REML iteration-limit
+fold91-seed42-budget128-resident	91	42	128	resident	0.25	0.5	0.25	0.5	0	0	4	1.0	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic REML iteration-limit
+fold91-seed42-budget128-stream	91	42	128	stream	0.25	0.5	0.25	0.5	0	0	4	1.0	0.0	nan	nan	NA	NA	NA	NA	NA	NA	1	final fit failed: stochastic REML iteration-limit
