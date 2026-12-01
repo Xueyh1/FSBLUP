@@ -1,3 +1,5 @@
+#include "cv_cost.hpp"
+#include "review_cache.hpp"
 #include "workflow.hpp"
 #include <numeric>
 namespace fsb {
@@ -91,11 +93,31 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
   auto screen = screening_options(opt, opts, menu);
   const bool screened = screen.has_value();
   FitOptions workspace_options = screened ? screen->review : opts;
+  const int divisions = integer(opt.get("grid-divisions", "4"), 1);
+  require(!opt.has("grid-divisions") ||
+              (divisions <= 32 && !menu &&
+               opt.get("search-policy", "neighborhood") == "grid"),
+          "--grid-divisions requires fixed grid search and a value between 1 "
+          "and 32");
+  const size_t max_points = opt.get("search-policy", "neighborhood") == "grid"
+                                ? (divisions + 1) * (divisions + 2) / 2
+                                : 95;
   const double retained_samples =
       screened ? 8. * std::min(double(screen->probe_budget),
-                               95. * folds.size() * screen->review.probes)
+                               double(max_points) * folds.size() *
+                                   screen->review.probes)
                : 0.;
-  cap = worker_cap = plan.available_mib - retained_samples / 1048576.;
+  double checkpoint_bytes =
+      screen && screen->reuse
+          ? ReviewCache::maximum_bytes(max_points, folds.size(), opts)
+          : 0.;
+  if (checkpoint_bytes > plan.available_mib * 1048576. * .125) {
+    // A numerical replay is always valid if a compact prefix doesn't fit.
+    screen->reuse = false;
+    checkpoint_bytes = 0;
+  }
+  cap = worker_cap =
+      plan.available_mib - (checkpoint_bytes + retained_samples) / 1048576.;
   require(cap > 0, "paired log determinant samples exceed --memory-mb");
   const mat x = p.x.rows(p.ref);
   const vec y = p.y.elem(p.ref);
@@ -118,9 +140,10 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
   // At most 15 grid + 40 refinement points. Bound retained history separately
   // from the numerical worker buffers; full debug events remain streamable.
   double trace_budget = std::max(1., cap * 1048576. * .04);
-  fold_options.record_every = std::max(
-      double(opts.log_every), std::ceil(95. * folds.size() * opts.max_reml *
-                                        sizeof(Iteration) / trace_budget));
+  fold_options.record_every =
+      std::max(double(opts.log_every),
+               std::ceil(double(max_points) * folds.size() * opts.max_reml *
+                         sizeof(Iteration) / trace_budget));
   fold_options.memory_mb = worker_cap;
   if (screen) {
     screen->review.memory_mb = worker_cap;
@@ -128,6 +151,21 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
     screen->review.record_every = fold_options.record_every;
     fold_options.max_probes = fold_options.probes;
   }
+  if (screen)
+    write_file(dir / "cv_precision.tsv", [&](std::ostream &o) {
+      o << "phase\tinitial_probes\tmax_probes\treml_tolerance\tmax_reml_"
+           "iterations\tslq_depth\tslq_tolerance\tmc_tolerance\tprobe_"
+           "seed\treview_policy\treuse_requested\treuse_effective\treuse_mib\n";
+      for (const auto *v : {&fold_options, &screen->review})
+        o << (v == &fold_options ? "coarse" : "review") << '\t' << v->probes
+          << '\t' << v->max_probes << '\t' << v->score_tol << '\t'
+          << v->max_reml << '\t' << v->slq_depth << '\t' << v->slq_tol << '\t'
+          << v->mc_tol << '\t' << v->seed << '\t'
+          << (screen->competitive ? "competitive" : "legacy") << '\t'
+          << opt.get("review-reuse", screen->competitive ? "prefix" : "off")
+          << '\t' << (screen->reuse ? "prefix" : "off") << '\t'
+          << checkpoint_bytes / 1048576. << '\n';
+    });
   string score_policy = opt.get("score-policy", "relative");
   auto rule =
       validation_rule(metric, truth, y, score_policy, folds, opts.score_yhat);
@@ -135,8 +173,25 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       std::count_if(folds.begin(), folds.end(),
                     [](const Fold &f) { return f.reason.empty(); });
   size_t budget = integer(opt.get("retry-probes", "0"), 0), remaining = budget;
-  auto evaluate = [&](double a, double b, const FitOptions &fold_options,
-                      const std::vector<Fold> &folds) {
+  std::unique_ptr<ReviewCache> checkpoints;
+  if (screen && screen->reuse)
+    checkpoints = std::make_unique<ReviewCache>(
+        layers, refs, x, y, truth, folds, plan.training_omics,
+        opt.has("cache") ? fs::path(opt.get("cache")) / "manifest" : fs::path{},
+        availability + "|" + (cache ? "operator" : "dense") + "|" +
+            opt.get("cache-storage", "auto") +
+            "|blas=" + std::to_string(openblas_get_num_threads()),
+        policy, fold_options, screen->review);
+  auto evaluate_core = [&](double a, double b, const FitOptions &fold_options,
+                           const std::vector<Fold> &folds) {
+    auto settings = [&](const Fold &f) {
+      FitOptions o = fold_options;
+      if (checkpoints) {
+        o.cv_checkpoint = checkpoints->slot(a, b, f);
+        o.read_cv_checkpoint = o.record_logdet_samples;
+      }
+      return o;
+    };
     if (prospective) {
       Evaluation ev;
       assess_folds(
@@ -161,7 +216,7 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                                     1048576.,
                                 feature_panel(fold_options, f.train.n_elem));
               m = fit_operator(op, x.rows(f.train), x, y.elem(f.train),
-                               fold_options, audit);
+                               settings(f), audit);
             } else {
               auto fit = [&](const Layers &all) {
                 auto k = checked_fold_kernel([&] {
@@ -170,7 +225,7 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                 });
                 record_pd(ev, k.pd_blocks);
                 return fit_dense(k.k, positions(layers.a.ids, refs), x, y,
-                                 f.train, fold_options, audit);
+                                 f.train, settings(f), audit);
               };
               if (o)
                 m = fit(Layers{layers.a, layers.g, *o, layers.calibration});
@@ -211,7 +266,7 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
                       1048576.,
                   feature_panel(fold_options, f.train.n_elem));
               return fit_operator(op, x.rows(f.train), x, y.elem(f.train),
-                                  fold_options, audit);
+                                  settings(f), audit);
             },
             fold_options.score_yhat);
       } catch (const CertificationUnavailable &ex) {
@@ -223,21 +278,49 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       }
       return ev;
     }
-    return evaluate_weight(*reference, a, b, x, y, truth, folds, metric, policy,
-                           &fold_options);
+    return evaluate_weight(
+        *reference, a, b, x, y, truth, folds, metric, policy, &fold_options,
+        checkpoints ? FoldSettings(settings) : FoldSettings{});
+  };
+  CvSample failures{}, review_elapsed{}, retry_elapsed{};
+  CvWork failed_work{}, review_work{}, retry_work{};
+  bool retrying = false;
+  std::mutex costs_mutex;
+  auto evaluate = [&](double a, double b, const FitOptions &settings,
+                      const std::vector<Fold> &set) {
+    auto start = cv_sample(cache);
+    auto value = evaluate_core(a, b, settings, set);
+    auto used = cv_delta(start, cv_sample(cache));
+    std::lock_guard<std::mutex> lock(costs_mutex);
+    if (!value.reason.empty()) {
+      cv_add(failures, used);
+      failed_work.add(value);
+    }
+    if (settings.record_logdet_samples && screen) {
+      cv_add(review_elapsed, used);
+      review_work.add(value);
+    }
+    if (retrying) {
+      cv_add(retry_elapsed, used);
+      retry_work.add(value);
+    }
+    return value;
   };
   auto retry_policy = opt.get("retry-policy", "rounds");
   require(retry_policy == "rounds" || retry_policy == "legacy",
           "invalid retry policy");
   auto retry = [&](const std::vector<Weight> &points,
                    std::vector<Evaluation> &ev) {
+    retrying = true;
     retry_batch(points, ev, folds, fold_options, remaining,
                 retry_policy == "legacy", evaluate);
+    retrying = false;
   };
   auto geometry = opt.get("search-policy", "neighborhood");
   require(geometry == "legacy" || geometry == "grid" ||
               geometry == "neighborhood",
           "invalid search policy");
+  auto coarse_begin = cv_sample(cache);
   Search result;
   if (!scorable)
     result.stop = "no scorable fold: " + folds.front().reason;
@@ -252,8 +335,17 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
     result = search(
         opt.has("strict-simplex"), rule,
         [&](double a, double b) { return evaluate(a, b, fold_options, folds); },
-        tm.weight_workers, screened ? RetryBatch{} : retry, geometry, mask);
+        tm.weight_workers, screened ? RetryBatch{} : retry, geometry, mask,
+        divisions);
 
+  auto coarse_end = cv_sample(cache);
+  CvWork coarse_work;
+  for (const auto &trial : result.trials)
+    coarse_work.add(trial.result);
+  write_cv_cost(dir, "coarse_including_retries",
+                cv_delta(coarse_begin, coarse_end), coarse_work, true);
+  write_cv_cost(dir, "retry_subset", retry_elapsed, retry_work);
+  auto shortlist_begin = cv_sample(cache);
   if (screen) {
     for (auto &trial : result.trials)
       for (auto &audit : trial.result.fits)
@@ -261,10 +353,28 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
     write_screening(dir,
                     review_shortlist(result, folds, rule, *screen, evaluate));
   }
+  if (screen) {
+    auto total = cv_delta(shortlist_begin, cv_sample(cache));
+    auto assembly = cv_delta(review_elapsed, total);
+    write_cv_cost(dir, "shortlist_and_merge", assembly, {});
+    write_cv_cost(dir, "review", review_elapsed, review_work);
+  }
+  write_cv_cost(dir, "failed_evaluation_subset", failures, failed_work, false,
+                tm.weight_workers == 1);
   std::vector<const FitAudit *> audits;
   for (const auto &trial : result.trials)
     for (const auto &audit : trial.result.fits)
       audits.push_back(&audit);
+  if (screen)
+    write_file(dir / "cv_reuse.tsv", [&](std::ostream &out) {
+      out << "context\tstage\tkey_sha256\tprefix_length\treused_"
+             "prefix\tavoided_slq_matvec\tcache_reserved_bytes\n";
+      for (const auto *a : audits)
+        out << field(a->context) << '\t' << a->stage << '\t'
+            << (a->checkpoint_key.empty() ? "NA" : a->checkpoint_key) << '\t'
+            << a->probes << '\t' << a->reused_probes << '\t'
+            << a->reused_slq_matvec << '\t' << checkpoint_bytes << '\n';
+    });
   write_audits(dir, audits, fold_options, "cv_");
   PdTimes pd;
   double folds_s = 0;
@@ -322,6 +432,7 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
   std::optional<FusionPlan> full;
   if (!cache && count)
     full.emplace(layers);
+  auto certify_begin = cv_sample(cache);
   for (;;) {
     size_t next = count;
     for (size_t i = 0; i < count; ++i) {
@@ -366,6 +477,11 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
     beta = v.beta;
     break;
   }
+  CvWork certified;
+  certified.points = failures + (selected < count);
+  certified.complete = selected < count;
+  write_cv_cost(dir, "full_kernel_certification",
+                cv_delta(certify_begin, cv_sample(cache)), certified);
   write_search(dir, t, policy, cache != nullptr, kernel, options, selected,
                rejected, uncertified, failures, partial, alpha, beta);
   if (!std::isfinite(result.best))

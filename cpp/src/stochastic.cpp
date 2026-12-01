@@ -1,5 +1,6 @@
 #include "likelihood.hpp"
 #include "linear.hpp"
+#include "review_cache.hpp"
 #include <cstdint>
 namespace fsb {
 namespace {
@@ -9,13 +10,7 @@ uint64_t mix(uint64_t x) {
   x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
   return x ^ (x >> 31);
 }
-struct Rule {
-  vec nodes, weights;
-  double first() const { return arma::dot(weights, nodes); }
-  double logdet(double g, double e) const {
-    return arma::dot(weights, arma::log(g * nodes + e));
-  }
-};
+using Rule=LanczosRule;
 struct ProbeSet {
   const TrainKernel &k;
   const FitOptions &o;
@@ -35,6 +30,7 @@ struct ProbeSet {
   std::vector<vec> energy_deviation;
   ProbeSet(const TrainKernel &kernel, const FitOptions &options, FitAudit &a)
       : k(kernel), o(options), audit(a) {
+    if(o.cv_checkpoint && !o.read_cv_checkpoint)rules.reserve(o.probes);
     traceK = arma::accu(k.diagonal);
     for (auto &key : k.ids) {
       uint64_t h = 14695981039346656037ULL;
@@ -60,6 +56,30 @@ struct ProbeSet {
       directions = q * rot;
       tail_mean =
           std::max(0., (traceK - arma::accu(anchors)) / (keys.size() - rank));
+    }
+    if(o.cv_checkpoint){
+      const auto &saved=*o.cv_checkpoint;
+      audit.checkpoint_key=saved.fingerprint;
+      if(o.read_cv_checkpoint && saved.rules.size()%o.slq_batch==0){
+        rules=saved.rules;design_rule=saved.design;response_rule=saved.response;
+        if(!anchors.empty())for(size_t j=0;j<rules.size();++j)
+          energy_deviation.push_back(arma::square(directions.t()*probe(j))-1);
+        audit.probes=audit.reused_probes=rules.size();
+        audit.reused_slq_matvec=saved.slq_matvec;
+      }
+    }
+  }
+  ~ProbeSet(){
+    // Coarse writers and review readers belong to disjoint phases. There is
+    // one task per weight and each fold evaluation is synchronous.
+    if(o.cv_checkpoint && !o.read_cv_checkpoint){
+      auto &saved=*o.cv_checkpoint;
+      saved.rules=std::move(rules);saved.design=std::move(design_rule);
+      saved.response=std::move(response_rule);
+      saved.slq_matvec=0;
+      for(const auto &pair:saved.rules)saved.slq_matvec+=pair.second.nodes.n_elem;
+      if(saved.design)saved.slq_matvec+=saved.design->second.nodes.n_elem;
+      if(saved.response)saved.slq_matvec+=saved.response->second.nodes.n_elem;
     }
   }
   vec probe(size_t index) const {

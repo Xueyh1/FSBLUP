@@ -82,6 +82,7 @@ struct Options {
                         "score-policy",
                         "search-policy",
                         "likelihood-compare",
+                        "review-policy", "review-reuse", "refine-reml-maxiter", "refine-reml-tol", "refine-slq-tol", "grid-divisions",
                         "refine-probes",
                         "refine-budget",
                         "refine-top",

@@ -8,6 +8,92 @@ bool fully_scored(const Evaluation &evaluation, size_t required) {
                        [](double v) { return std::isfinite(v); }) == required;
 }
 
+namespace {
+// Start with the known bottleneck. Unscored and successful folds follow
+// in their original canonical order. Scores always go back to their own slot.
+Evaluation competitive_review(const Trial &trial,
+                              const std::vector<Fold> &folds,
+                              const Screening &plan,
+                              const EvaluateFolds &evaluate, size_t &remaining,
+                              ScreeningRecord &record) {
+  std::vector<size_t> order;
+  for (size_t i = 0; i < folds.size(); ++i)
+    if (folds[i].reason.empty())
+      order.push_back(i);
+  auto priority = [&](size_t i) {
+    auto &state = trial.result.fold_state;
+    int status = i < state.size() ? state[i] : 0;
+    return status == 1 ? 0 : status == 0 ? 1 : 2;
+  };
+  std::stable_sort(order.begin(), order.end(), [&](size_t i, size_t j) {
+    return priority(i) < priority(j);
+  });
+  Evaluation all;
+  all.scores.assign(folds.size(), NAN);
+  all.fold_state.resize(folds.size());
+  all.final_fit_indices.assign(folds.size(), size_t(-1));
+  const size_t prefix = plan.review.max_probes;
+  size_t offset = 0;
+  while (offset < order.size()) {
+    size_t width = std::min(order.size() - offset, remaining / prefix);
+    if (!width) {
+      all.reason = "review budget insufficient for remaining folds";
+      all.outcome = "budget_unreviewed";
+      break;
+    }
+    std::vector<Fold> chunk;
+    chunk.reserve(width);
+    for (size_t j = 0; j < width; ++j)
+      chunk.push_back(folds[order[offset + j]]);
+    size_t reserve = width * prefix;
+    auto fine = evaluate(trial.alpha, trial.beta, plan.review, chunk);
+    size_t consumed = 0;
+    for (const auto &fit : fine.fits)
+      consumed += fit.probes;
+    require(consumed <= reserve, "review prefix exceeds reserved fold budget");
+    remaining -= consumed;
+    record.reserved += reserve;
+    record.released += reserve - consumed;
+    for (size_t j = 0; j < width; ++j) {
+      auto index = order[offset + j];
+      if (j < fine.scores.size())
+        all.scores[index] = fine.scores[j];
+      if (j < fine.fold_state.size())
+        all.fold_state[index] = fine.fold_state[j];
+      if (j < fine.final_fit_indices.size() &&
+          fine.final_fit_indices[j] != size_t(-1))
+        all.final_fit_indices[index] =
+            all.fits.size() + fine.final_fit_indices[j];
+    }
+    all.fits.insert(all.fits.end(), std::make_move_iterator(fine.fits.begin()),
+                    std::make_move_iterator(fine.fits.end()));
+    all.fold_attempts += fine.fold_attempts;
+    all.successful_fold_fits += fine.successful_fold_fits;
+    all.fold_seconds += fine.fold_seconds;
+    all.timing.add(fine.timing);
+    all.nearpd_blocks += fine.nearpd_blocks;
+    all.max_relative_norm_f =
+        std::max(all.max_relative_norm_f, fine.max_relative_norm_f);
+    all.correction = std::move(fine.correction);
+    if (!fine.reason.empty()) {
+      all.reason = std::move(fine.reason);
+      all.outcome = std::move(fine.outcome);
+      all.probe_exhausted = fine.probe_exhausted;
+      break;
+    }
+    offset += width;
+  }
+  if (all.reason.empty()) {
+    long double sum = 0;
+    for (double score : all.scores)
+      if (std::isfinite(score))
+        sum += score;
+    all.value = double(sum / order.size());
+  }
+  return all;
+}
+} // namespace
+
 std::vector<ScreeningRecord> review_shortlist(Search &search,
                                               const std::vector<Fold> &folds,
                                               const ScoreRule &rule,
@@ -72,9 +158,48 @@ std::vector<ScreeningRecord> review_shortlist(Search &search,
       return records[i].nearest_neighbor;
     });
   }
-  // Reserve one early slot for a probe-limited candidate, when present. A
-  // coarse failure provides no ranking information, so use visit order.
-  if (!exhausted.empty()) {
+  if (plan.competitive) {
+    // One-sided descriptive loss gaps on *shared completed folds*, then
+    // completion coverage, proximity and visit order. An absent score is
+    // unknown. Never infer validation loss from a log-det standard error.
+    for (auto i : exhausted) {
+      long double sum = 0;
+      auto &r = records[i];
+      for (size_t j = 0; j < search.trials[i].result.scores.size(); ++j) {
+        double value = search.trials[i].result.scores[j];
+        if (!std::isfinite(value))
+          continue;
+        ++r.common_folds;
+        if (!ranked.empty()) {
+          double leader = search.trials[ranked.front()].result.scores[j];
+          sum += rule.minimize ? value - leader : leader - value;
+        }
+      }
+      if (r.common_folds && !ranked.empty())
+        r.partial_difference = double(sum / r.common_folds);
+    }
+    std::stable_sort(exhausted.begin(), exhausted.end(),
+                     [&](size_t i, size_t j) {
+                       const auto &a = records[i], &b = records[j];
+                       if (std::isfinite(a.partial_difference) !=
+                           std::isfinite(b.partial_difference))
+                         return std::isfinite(a.partial_difference);
+                       if (a.common_folds != b.common_folds)
+                         return a.common_folds > b.common_folds;
+                       if (a.partial_difference < b.partial_difference)
+                         return true;
+                       if (b.partial_difference < a.partial_difference)
+                         return false;
+                       return a.nearest_neighbor && !b.nearest_neighbor;
+                     });
+    auto insert = shortlist.begin() + std::min<size_t>(2, shortlist.size());
+    for (auto i : exhausted)
+      if (records[i].partial_difference <= plan.near_gap * rule.scale)
+        insert = shortlist.insert(insert, i) + 1;
+    for (auto i : exhausted)
+      if (!(records[i].partial_difference <= plan.near_gap * rule.scale))
+        shortlist.push_back(i);
+  } else if (!exhausted.empty()) {
     shortlist.insert(shortlist.begin() + std::min<size_t>(2, shortlist.size()),
                      exhausted.front());
     shortlist.insert(shortlist.end(), std::next(exhausted.begin()),
@@ -84,19 +209,30 @@ std::vector<ScreeningRecord> review_shortlist(Search &search,
   search.best = NAN;
   for (auto i : shortlist) {
     auto &record = records[i];
-    if (plan.review.max_probes > remaining / required) {
+    if (plan.review.max_probes >
+        remaining / (plan.competitive ? 1 : required)) {
       record.review_status = "budget_unreviewed";
       continue;
     }
-    record.reserved = required * plan.review.max_probes;
-    remaining -= record.reserved;
+
     auto &trial = search.trials[i];
     auto &coarse = trial.result;
-    auto fine = evaluate(trial.alpha, trial.beta, plan.review, folds);
+    Evaluation fine;
+    if (plan.competitive)
+      fine =
+          competitive_review(trial, folds, plan, evaluate, remaining, record);
+    else {
+      record.reserved = required * plan.review.max_probes;
+      remaining -= record.reserved;
+      fine = evaluate(trial.alpha, trial.beta, plan.review, folds);
+    }
+
     record.review_status =
         fully_scored(fine, required) ? "reviewed" : fine.outcome;
     for (const auto &fit : fine.fits) {
       record.probes += fit.probes;
+      record.reused += fit.reused_probes;
+      record.saved_matvec += fit.reused_slq_matvec;
       record.rhs += fit.rhs;
       record.matvec += fit.matvec;
     }
@@ -192,14 +328,18 @@ void write_screening(const fs::path &dir,
   write_file(dir / "screening.tsv", [&](std::ostream &f) {
     f << "alpha\tbeta\tcoarse_score\tcoarse_status\treview_status\treserved_"
          "probes\tactual_probes\trhs\tmatvec\tfold_seconds\tnearest_visited_"
-         "neighbor\treview_score\tcoarse_reason\treview_reason\n";
+         "neighbor\treview_score\tcoarse_reason\treview_reason\treturned_"
+         "probes\treused_prefix\treused_slq_matvec\tcoarse_common_"
+         "folds\tpartial_loss_gap\n";
     for (const auto &r : records)
       f << r.alpha << '\t' << r.beta << '\t' << r.coarse_score << '\t'
         << r.coarse_status << '\t' << r.review_status << '\t' << r.reserved
         << '\t' << r.probes << '\t' << r.rhs << '\t' << r.matvec << '\t'
         << r.fold_seconds << '\t' << r.nearest_neighbor << '\t'
         << r.review_score << '\t' << field(r.coarse_reason) << '\t'
-        << field(r.review_reason) << '\n';
+        << field(r.review_reason) << '\t' << r.released << '\t' << r.reused
+        << '\t' << r.saved_matvec << '\t' << r.common_folds << '\t'
+        << r.partial_difference << '\n';
   });
 }
 

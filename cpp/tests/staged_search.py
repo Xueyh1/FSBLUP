@@ -162,3 +162,86 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (
         max(abs(v - outcomes[1][2][key]) for key, v in outcomes[0][2].items()) < 1e-10
     )
+
+    def competitive(tag, reuse, folds, threads, seed=42, depth=18):
+        destination = d / tag
+        opts = list(base)
+        opts[opts.index("--slq-depth") + 1] = str(depth)
+        args = [
+            *opts,
+            "--pheno",
+            str(d / "y"),
+            "--folds-file",
+            str(d / folds),
+            "--parallel",
+            "weights",
+            "--threads",
+            str(threads),
+            "--refine-budget",
+            "64",
+            "--review-policy",
+            "competitive",
+            "--review-reuse",
+            reuse,
+            "--probe-seed",
+            str(seed),
+            "--refine-reml-maxiter",
+            "224",
+            "--refine-slq-tol",
+            "1e-5",
+            "--out",
+            str(destination),
+        ]
+        proc = subprocess.run(args, capture_output=True, text=True)
+        assert proc.returncode == 0, proc.stderr
+        return destination
+
+    cached = competitive("prefix", "prefix", "folds", 1)
+    rebuilt = competitive("rebuild", "off", "folds", 1)
+    renamed = competitive("renumbered", "prefix", "renamed", 2)
+
+    def reviewed(folder):
+        return [
+            (r["alpha"], r["beta"], r["review_status"], r["review_score"])
+            for r in read(folder / "screening.tsv")
+        ]
+
+    assert reviewed(cached) == reviewed(rebuilt) == reviewed(renamed)
+    assert (cached / "predictions.tsv").read_bytes() == (
+        rebuilt / "predictions.tsv"
+    ).read_bytes()
+    entries = read(cached / "cv_reuse.tsv")
+    reviews = [
+        x for x in entries if x["stage"] == "review" and int(x["reused_prefix"]) > 0
+    ]
+    assert reviews and all(x["reused_prefix"] == "4" for x in reviews)
+    assert all(
+        any(
+            c["stage"] == "screen"
+            and c["context"] == x["context"]
+            and c["key_sha256"] == x["key_sha256"]
+            for c in entries
+        )
+        for x in reviews
+    )
+    assert all(x["reused_prefix"] == "0" for x in read(rebuilt / "cv_reuse.tsv"))
+    audit = read(cached / "screening.tsv")
+    assert (
+        sum(int(x["reserved_probes"]) - int(x["returned_probes"]) for x in audit)
+        == sum(int(x["actual_probes"]) for x in audit)
+        <= 64
+    )
+    old_keys = {r["key_sha256"] for r in reviews}
+    for tag, seed, depth in [("seed", 19, 18), ("depth", 42, 19)]:
+        alt = competitive(tag, "prefix", "folds", 1, seed, depth)
+        keys = {
+            r["key_sha256"]
+            for r in read(alt / "cv_reuse.tsv")
+            if int(r["reused_prefix"])
+        }
+        assert keys and old_keys.isdisjoint(keys)
+    settings = read(cached / "cv_precision.tsv")
+    assert (
+        settings[1]["max_reml_iterations"] == "224"
+        and float(settings[1]["slq_tolerance"]) == 1e-5
+    )

@@ -6,6 +6,7 @@ struct Screening {
   size_t finalists, probe_budget;
   double near_gap;
   FitOptions review;
+  bool competitive = false, reuse = false;
 };
 
 struct ScreeningRecord {
@@ -17,6 +18,9 @@ struct ScreeningRecord {
   bool nearest_neighbor = false;
   double review_score = NAN;
   string coarse_reason, review_reason;
+  size_t released = 0, reused = 0, saved_matvec = 0;
+  double partial_difference = NAN;
+  size_t common_folds = 0;
 };
 
 bool fully_scored(const Evaluation &evaluation, size_t required);

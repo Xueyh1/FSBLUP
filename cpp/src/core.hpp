@@ -170,11 +170,12 @@ void assess_folds(Evaluation &, const std::vector<Fold> &, const vec &truth,
                   const std::function<Model(const Fold &, FitAudit &)> &,
                   bool yhat = false);
 void record_pd(Evaluation &, const std::vector<PdBlock> &);
+using FoldSettings=std::function<FitOptions(const Fold &)>;
 Evaluation evaluate_weight(const FusionPlan &plan, double a, double b,
                            const mat &x, const vec &y, const vec &truth,
                            const std::vector<Fold> &folds, const string &metric,
                            PdPolicy policy = PdPolicy::strict,
-                           const FitOptions *options = nullptr);
+                           const FitOptions *options = nullptr,const FoldSettings &settings={});
 struct Trial {
   string stage;
   double alpha, beta;
@@ -210,5 +211,5 @@ void retry_batch(const std::vector<Weight> &, std::vector<Evaluation> &,
 Search search(bool strict, ScoreRule rule,
               const std::function<Evaluation(double, double)> &evaluate,
               size_t workers = 1, const RetryBatch &retry = {},
-              const string &policy = "neighborhood", bool canonical_b = false);
+              const string &policy = "neighborhood", bool canonical_b = false,size_t divisions=4);
 } // namespace fsb

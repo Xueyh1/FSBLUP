@@ -223,7 +223,8 @@ void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
 Evaluation evaluate_weight(const FusionPlan &plan, double a, double b,
                            const mat &x, const vec &y, const vec &truth,
                            const std::vector<Fold> &folds, const string &metric,
-                           PdPolicy policy, const FitOptions *options) {
+                           PdPolicy policy, const FitOptions *options,
+                           const FoldSettings &settings) {
   Evaluation e;
   e.scores.resize(folds.size(), NAN);
   try {
@@ -232,7 +233,8 @@ Evaluation evaluate_weight(const FusionPlan &plan, double a, double b,
     assess_folds(
         e, folds, truth, metric, a, b,
         [&](const Fold &f, FitAudit &audit) {
-          return options ? fit_model(k.k, x, y, f.train, *options, audit)
+          return options ? fit_model(k.k, x, y, f.train,
+                                     settings ? settings(f) : *options, audit)
                          : solve(k.k, x, y, f.train);
         },
         options && options->score_yhat);
@@ -311,7 +313,7 @@ static bool refinement_done(const ScoreRule &rule, double old, double best,
 Search search(bool strict, ScoreRule rule,
               const std::function<Evaluation(double, double)> &evaluate,
               size_t workers, const RetryBatch &retry, const string &policy,
-              bool canonical_b) {
+              bool canonical_b, size_t divisions) {
   require(workers > 0, "invalid worker count");
   Search out;
   using Point = std::pair<double, double>;
@@ -358,9 +360,10 @@ Search search(bool strict, ScoreRule rule,
     }
     batch.clear();
   };
-  for (int i = 0; i <= 4; ++i)
-    for (int j = 0; j <= 4 - i; ++j)
-      enqueue(i / 4., j / 4.);
+  require(divisions > 0 && divisions <= 32, "invalid grid size");
+  for (size_t i = 0; i <= divisions; ++i)
+    for (size_t j = 0; j <= divisions - i; ++j)
+      enqueue(double(i) / divisions, double(j) / divisions);
   run_batch("grid");
   if (!std::isfinite(out.best)) {
     out.stop = "no eligible grid point";

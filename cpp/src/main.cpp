@@ -27,6 +27,8 @@ const char *help = R"(fsblup 0.4.7
   prepare: --parent-cache-slots N   Repeated parent-pair table capacity, 0 disables it.
   --design-panel N   Batch fixed-effect PCG right-hand sides (default 1).
   --likelihood-compare checked|screened   Reuse intercept-only Lanczos rules before checking rival variances.
+  --review-policy legacy|competitive --review-reuse off|prefix [--grid-divisions 1..32 for grid]
+  --refine-reml-tol X --refine-slq-tol X --refine-reml-maxiter N
   --refine-probes N --refine-budget N [--refine-top N --refine-gap X --refine-mc-tol X]
        Refit a shortlist at fixed probe count within a separate CV budget.
   --weight-menu TSV   Fixed alpha,beta,lambda rows; use --varcomp fixed.
