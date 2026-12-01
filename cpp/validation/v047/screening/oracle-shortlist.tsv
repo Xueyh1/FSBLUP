@@ -1,0 +1,97 @@
+input	divisions	split	seed	arm	exit	oracle_alpha	oracle_beta	oracle_score	visited_oracle	reviewed_oracle	eligible_oracle	selected_oracle	selected_alpha	selected_beta	selected_exact_loss	oracle_status	coarse_status	coarse_reason	outside_shortlist	in_list_untried	review_failed
+review-oracle-36091	4	73	19	staged	0	0.25	0.75	0.8354397030826473	1	0	0	0	0.5	0.0	0.8917947802810838	ineligible	fit_failed	alpha=0.250000 beta=0.750000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	4	73	19	rebuild	0	0.25	0.75	0.8354397030826473	1	0	0	0	0.5	0.0	0.8917947802810838	ineligible	fit_failed	alpha=0.250000 beta=0.750000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	4	73	19	optimized	0	0.25	0.75	0.8354397030826473	1	0	0	0	0.5	0.0	0.8917947802810838	ineligible	fit_failed	alpha=0.250000 beta=0.750000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	4	73	42	staged	0	0.25	0.75	0.8354397030826473	1	0	0	0	0.5	0.0	0.8917947802810838	budget_unreviewed	fit_failed	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	0	1	0
+review-oracle-36091	4	73	42	rebuild	0	0.25	0.75	0.8354397030826473	1	1	0	0	0.5	0.0	0.8917947802810838	fit_failed	fit_failed	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracle-36091	4	73	42	optimized	0	0.25	0.75	0.8354397030826473	1	1	0	0	0.5	0.0	0.8917947802810838	fit_failed	fit_failed	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracle-36091	4	91	19	staged	0	0.5	0.25	0.8316812151826846	1	0	0	0	0.5	0.0	0.8579805387790063	ineligible	fit_failed	alpha=0.500000 beta=0.250000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	4	91	19	rebuild	0	0.5	0.25	0.8316812151826846	1	0	0	0	0.5	0.0	0.8579805387790063	ineligible	fit_failed	alpha=0.500000 beta=0.250000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	4	91	19	optimized	0	0.5	0.25	0.8316812151826846	1	0	0	0	0.5	0.0	0.8579805387790063	ineligible	fit_failed	alpha=0.500000 beta=0.250000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	4	91	42	staged	0	0.5	0.25	0.8316812151826846	1	1	0	0	0.5	0.0	0.8579805387790063	fit_failed	fit_failed	alpha=0.500000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracle-36091	4	91	42	rebuild	0	0.5	0.25	0.8316812151826846	1	1	0	0	0.5	0.0	0.8579805387790063	fit_failed	fit_failed	alpha=0.500000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracle-36091	4	91	42	optimized	0	0.5	0.25	0.8316812151826846	1	1	0	0	0.5	0.0	0.8579805387790063	fit_failed	fit_failed	alpha=0.500000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracle-36091	8	73	19	staged	0	0.25	0.625	0.8330125554374854	1	0	0	0	0.875	0.125	0.8887641323715919	ineligible	fit_failed	alpha=0.250000 beta=0.625000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	8	73	19	rebuild	0	0.25	0.625	0.8330125554374854	1	0	0	0	0.875	0.125	0.8887641323715919	ineligible	fit_failed	alpha=0.250000 beta=0.625000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	8	73	19	optimized	0	0.25	0.625	0.8330125554374854	1	0	0	0	0.875	0.125	0.8887641323715919	ineligible	fit_failed	alpha=0.250000 beta=0.625000 repeat=1 fold=2: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracle-36091	8	73	42	staged	1	0.25	0.625	0.8330125554374854	1	0	0	0	0.75	0.125	0.8883978074702128	ineligible	fit_failed	alpha=0.250000 beta=0.625000 repeat=1 fold=1: stochastic REML iteration-limit	1	0	0
+review-oracle-36091	8	73	42	rebuild	1	0.25	0.625	0.8330125554374854	1	0	0	0	0.75	0.125	0.8883978074702128	ineligible	fit_failed	alpha=0.250000 beta=0.625000 repeat=1 fold=1: stochastic REML iteration-limit	1	0	0
+review-oracle-36091	8	73	42	optimized	1	0.25	0.625	0.8330125554374854	1	0	0	0	0.75	0.125	0.8883978074702128	ineligible	fit_failed	alpha=0.250000 beta=0.625000 repeat=1 fold=1: stochastic REML iteration-limit	1	0	0
+review-oracle-36091	8	91	19	staged	1	0.375	0.25	0.8267801302960482	1	0	0	0	0.75	0.125	0.848227184835945	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=y	1	0	0
+review-oracle-36091	8	91	19	rebuild	1	0.375	0.25	0.8267801302960482	1	0	0	0	0.75	0.125	0.848227184835945	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=y	1	0	0
+review-oracle-36091	8	91	19	optimized	1	0.375	0.25	0.8267801302960482	1	0	0	0	0.75	0.125	0.848227184835945	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=y	1	0	0
+review-oracle-36091	8	91	42	staged	1	0.375	0.25	0.8267801302960482	1	0	0	0	0.75	0.125	0.848227184835945	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=y	1	0	0
+review-oracle-36091	8	91	42	rebuild	1	0.375	0.25	0.8267801302960482	1	0	0	0	0.75	0.125	0.848227184835945	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=y	1	0	0
+review-oracle-36091	8	91	42	optimized	1	0.375	0.25	0.8267801302960482	1	0	0	0	0.75	0.125	0.848227184835945	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=y	1	0	0
+review-oracleB	4	73	19	staged	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	73	19	rebuild	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	73	19	optimized	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	73	42	staged	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	73	42	rebuild	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	73	42	optimized	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	91	19	staged	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	91	19	rebuild	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	91	19	optimized	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	91	42	staged	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	91	42	rebuild	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	4	91	42	optimized	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	73	19	staged	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	73	19	rebuild	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	73	19	optimized	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	73	42	staged	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	73	42	rebuild	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	73	42	optimized	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	91	19	staged	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	91	19	rebuild	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	91	19	optimized	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	91	42	staged	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	91	42	rebuild	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleB	8	91	42	optimized	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	73	19	staged	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.0	1.2305758744258029	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	73	19	rebuild	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.0	1.2305758744258029	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	73	19	optimized	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.0	1.2305758744258029	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	73	42	staged	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	73	42	rebuild	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	73	42	optimized	0	0.25	0.25	1.2131549228758247	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.250000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	91	19	staged	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	91	19	rebuild	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	91	19	optimized	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	91	42	staged	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	91	42	rebuild	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	4	91	42	optimized	0	0.25	0.5	1.204547499480558	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.250000 beta=0.500000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	73	19	staged	1	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.125	1.2213253405853748	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	73	19	rebuild	1	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.125	1.2213253405853748	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	73	19	optimized	1	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.125	1.2213253405853748	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	73	42	staged	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	73	42	rebuild	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	73	42	optimized	0	0.375	0.25	1.2062748098702865	1	0	0	0	0.75	0.25	1.2179130993727827	ineligible	fit_failed	alpha=0.375000 beta=0.250000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	91	19	staged	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	91	19	rebuild	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	91	19	optimized	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.75	0.25	1.2230362901826273	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	91	42	staged	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	91	42	rebuild	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleC	8	91	42	optimized	0	0.375	0.375	1.2040404916139535	1	0	0	0	0.625	0.375	1.218186140370364	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=1: PCG nonpositive curvature rhs=X0	1	0	0
+review-oracleD	4	73	19	staged	0	0.25	0.25	1.2131549228758247	1	1	1	1	0.25	0.25	1.2131549228758247	reviewed	evaluated		0	0	0
+review-oracleD	4	73	19	rebuild	0	0.25	0.25	1.2131549228758247	1	1	1	1	0.25	0.25	1.2131549228758247	reviewed	evaluated		0	0	0
+review-oracleD	4	73	19	optimized	0	0.25	0.25	1.2131549228758247	1	1	1	1	0.25	0.25	1.2131549228758247	reviewed	evaluated		0	0	0
+review-oracleD	4	73	42	staged	0	0.25	0.25	1.2131549228758247	1	1	1	1	0.25	0.25	1.2131549228758247	reviewed	evaluated		0	0	0
+review-oracleD	4	73	42	rebuild	0	0.25	0.25	1.2131549228758247	1	1	1	1	0.25	0.25	1.2131549228758247	reviewed	evaluated		0	0	0
+review-oracleD	4	73	42	optimized	0	0.25	0.25	1.2131549228758247	1	1	1	1	0.25	0.25	1.2131549228758247	reviewed	evaluated		0	0	0
+review-oracleD	4	91	19	staged	1	0.25	0.5	1.204547499480558	1	1	1	1	0.25	0.5	1.204547499480558	reviewed	evaluated		0	0	0
+review-oracleD	4	91	19	rebuild	1	0.25	0.5	1.204547499480558	1	1	1	1	0.25	0.5	1.204547499480558	reviewed	evaluated		0	0	0
+review-oracleD	4	91	19	optimized	1	0.25	0.5	1.204547499480558	1	1	1	1	0.25	0.5	1.204547499480558	reviewed	evaluated		0	0	0
+review-oracleD	4	91	42	staged	1	0.25	0.5	1.204547499480558	1	1	1	1	0.25	0.5	1.204547499480558	reviewed	evaluated		0	0	0
+review-oracleD	4	91	42	rebuild	1	0.25	0.5	1.204547499480558	1	1	1	1	0.25	0.5	1.204547499480558	reviewed	evaluated		0	0	0
+review-oracleD	4	91	42	optimized	1	0.25	0.5	1.204547499480558	1	1	1	1	0.25	0.5	1.204547499480558	reviewed	evaluated		0	0	0
+review-oracleD	8	73	19	staged	1	0.375	0.25	1.2062748098702865	1	1	1	1	0.375	0.25	1.2062748098702865	reviewed	evaluated		0	0	0
+review-oracleD	8	73	19	rebuild	1	0.375	0.25	1.2062748098702865	1	1	1	1	0.375	0.25	1.2062748098702865	reviewed	evaluated		0	0	0
+review-oracleD	8	73	19	optimized	1	0.375	0.25	1.2062748098702865	1	1	1	1	0.375	0.25	1.2062748098702865	reviewed	evaluated		0	0	0
+review-oracleD	8	73	42	staged	1	0.375	0.25	1.2062748098702865	1	1	1	1	0.375	0.25	1.2062748098702865	reviewed	evaluated		0	0	0
+review-oracleD	8	73	42	rebuild	1	0.375	0.25	1.2062748098702865	1	1	1	1	0.375	0.25	1.2062748098702865	reviewed	evaluated		0	0	0
+review-oracleD	8	73	42	optimized	1	0.375	0.25	1.2062748098702865	1	1	1	1	0.375	0.25	1.2062748098702865	reviewed	evaluated		0	0	0
+review-oracleD	8	91	19	staged	1	0.375	0.375	1.2040404916139535	1	1	0	0	0.25	0.5	1.204547499480558	fit_failed	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=2: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracleD	8	91	19	rebuild	1	0.375	0.375	1.2040404916139535	1	1	0	0	0.25	0.5	1.204547499480558	fit_failed	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=2: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracleD	8	91	19	optimized	1	0.375	0.375	1.2040404916139535	1	1	0	0	0.25	0.5	1.204547499480558	fit_failed	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=2: stochastic precision insufficient: probe budget exhausted	0	0	1
+review-oracleD	8	91	42	staged	1	0.375	0.375	1.2040404916139535	1	0	0	0	0.25	0.5	1.204547499480558	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=2: stochastic REML iteration-limit	1	0	0
+review-oracleD	8	91	42	rebuild	1	0.375	0.375	1.2040404916139535	1	0	0	0	0.25	0.5	1.204547499480558	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=2: stochastic REML iteration-limit	1	0	0
+review-oracleD	8	91	42	optimized	1	0.375	0.375	1.2040404916139535	1	0	0	0	0.25	0.5	1.204547499480558	ineligible	fit_failed	alpha=0.375000 beta=0.375000 repeat=1 fold=2: stochastic REML iteration-limit	1	0	0
