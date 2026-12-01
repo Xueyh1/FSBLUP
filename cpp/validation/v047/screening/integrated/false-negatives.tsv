@@ -1,0 +1,7 @@
+input	divisions	policy	trials	outside_list	coarse_ineligible	screened_out	outside_rate	in_list_untried	reviewed_but_failed	oracle_eligible	cv_chose_oracle	valid_predictions
+review-oracle-36110	4	optimized	4	2	2	0	0.5	0	2	0	0	4
+review-oracle-36110	4	rebuild	4	2	2	0	0.5	0	2	0	0	4
+review-oracle-36110	4	staged	4	2	2	0	0.5	1	1	0	0	4
+review-oracle-36110	8	optimized	4	4	4	0	1.0	0	0	0	0	1
+review-oracle-36110	8	rebuild	4	4	4	0	1.0	0	0	0	0	1
+review-oracle-36110	8	staged	4	4	4	0	1.0	0	0	0	0	1

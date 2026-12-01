@@ -1,0 +1,3 @@
+JobID|NodeList|State|Elapsed|ExitCode|AllocCPUS|ReqMem|Partition
+36109|master|COMPLETED|00:12:21|0:0|2|3G|cluster
+36110|master|COMPLETED|00:00:32|0:0|2|3G|cluster
