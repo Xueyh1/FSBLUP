@@ -1,6 +1,18 @@
-# fsblup 0.4.6
+# fsblup 0.4.7
 
 Linux 命令行工具，用于单性状、每个个体一条表型记录的融合核 BLUP。将候选个体保留在表型文件里，性状填 `NA`。在 `predictions.tsv` 中按 `role=candidate` 取其带 ID 的 `u` 和 `yhat`。未列入表型文件的系谱祖先可以参与构核。
+
+**0.4.7** 将全群随机 REML 的预算与 CV 预算分别记账。默认 `--final-fit-policy strict` 保留一次终拟合。需要在精度不足或达到迭代上限后重试时，显式给出初始前缀和上限。例如在下面的选权命令中额外指定
+
+```text
+--final-fit-policy retry --final-probes 8 --final-max-probes 32 --final-attempts 3
+```
+
+每次尝试使用同一探针种子。查看 `final_attempts.tsv` 的前缀、方差、似然和成本，使用 `deployment.tsv` 区分全群核认证、终拟合收敛和预测验证。用成功退出的完整 `predictions.tsv` 做选种排名。
+
+带精评的搜索可以显式指定 `--review-policy competitive`。它按折安排预算，`--review-reuse prefix|off` 控制同一训练折、同一权重的 Lanczos 前缀复用。`paired_cv.tsv` 的 `paired_logdet_se` 描述给定方差和同折的共同探针误差。评价预测误差或名单稳定性需对照逐折损失和逐 ID 的留出预测。
+
+`model.tsv` 的 `k_projection_relative_normF` 以加过一次 jitter 的矩阵为分母，`k_used_minus_raw_relative_normF` 以原始 K 为分母并计入 jitter。纯算子路径无法直接得到原始全矩阵范数时，后一列为 `NA`。模式 B 的校准斜率为负、矩差接近零，以及任一块投影达到 5% 时，会给出解释性警告。正定认证仍按所选 PD 策略执行。[完整核和缺失组学的逐 ID 对照](validation/v047/covariance/README.md)
 
 **0.4.6** 支持用共同探针先筛选权重，再在固定总额度内重跑优胜者、近邻与得分接近的权重。下面的配置对初始 15 点用每折 4 个探针初筛，以每折 16 个探针精评。成功输出模型要求至少一个权重完成全部精评折并通过全群检查。精度不足的运行会保存诊断并返回非零状态。
 
