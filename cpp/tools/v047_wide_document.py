@@ -24,13 +24,13 @@ def main():
     pairs=rows(a.out/"predictions.tsv")
     complete=sum(r["state"]=="complete" for r in status)
     lines=["# 150,000-individual Slurm comparison","",
-       f"{complete} of {len(status)} arms published complete verified predictions for 120,000 references and 30,000 candidates. The raw phenotype file, two-fold table, 50,000-SNP cache, seed 42, eight BLAS threads and 65,536 MiB CLI budget were held fixed. Wall time includes a fresh process, input checks, CV, final estimation, prediction and writing its outputs.",
-       "", "| Job | Node | CPU mask | Arm | Wall s | Peak RSS GiB | CV scored / eligible | α, β | RMSE |",
+       f"{complete} of {len(status)} arms published complete verified predictions for 120,000 references and 30,000 candidates. The raw phenotype file, two-fold table, 50,000-SNP cache, seed 42, eight BLAS threads and 65,536 MiB CLI budget were held fixed. Wall time includes a fresh CLI process, its own cache integrity verification, CV, final estimation, prediction and file output. The external input/library/binary SHA checks and any time waiting for installation occur outside that measurement.",
+       "", "| Job | Node | CPU mask | Arm | Wall s | Peak RSS GiB | Scored at any precision / target precision / eligible | α, β | RMSE |",
        "|---|---|---|---|---:|---:|---:|---|---:|"]
     for r in measured:
         lines.append(f"| {r['job']} | {r['host']} | {r['affinity']} | {r['arm']} | "
             f"{float(r['wall_s']):.2f} | {int(r['peak_rss_kib'])/1048576:.2f} | "
-            f"{r['cv_complete']} / {r['eligible']} | {r['alpha']}, {r['beta']} | {float(r['rmse']):.10g} |")
+            f"{r['cv_scored_any_precision']} / {r['cv_complete']} / {r['eligible']} | {r['alpha']}, {r['beta']} | {float(r['rmse']):.10g} |")
     if summaries:
         lines+=["","| Arm | Complete triplets | Wall median ± MAD, s | Median RHS | Median matvec | Median logical feature GiB |",
                 "|---|---:|---:|---:|---:|---:|"]
@@ -42,7 +42,7 @@ def main():
                     f"{float(v['rhs']['median']):g} | {float(v['matvec']['median']):g} | "
                     f"{float(v['logical_feature_bytes']['median'])/2**30:.2f} |")
     lines+=["","[Per-job costs](cost.tsv) · [Terminal status](status.tsv) · [Stage and I/O counters](stages.tsv) · [All paired ID and ranking comparisons](predictions.tsv) · [Within-arm repeatability](repeatability.tsv)",
-            "","Uniform and legacy staged use the 0.4.6 ELF. Competitive staged uses the installed 0.4.7 ELF, including its cache and refit changes. The same-version medium experiment measures the incremental effect of prefix reuse. Each wide allocation retained its CPU mask across arms. All comparisons use this single cache, fold realization and probe seed. Concurrent replicates on the same physical host can share memory bandwidth and the filesystem page cache."]
+            "","Uniform and legacy staged use the 0.4.6 ELF. Competitive staged uses the installed 0.4.7 ELF, including its cache and refit changes. The same-version medium experiment measures the incremental effect of prefix reuse. Each wide allocation retained its CPU mask across arms. All comparisons use this single cache, fold realization and probe seed. Concurrent replicates on the same physical host can share memory bandwidth and the filesystem page cache. The arm orders were uniform–legacy–optimized, legacy–optimized–uniform, and uniform–optimized–legacy. The optimized arm never ran first. The cv_probes column counts logical prefix entries across attempted fits; reused and newly needed entries have separate columns. Measured operator work appears in RHS and matvec columns."]
     for name in ("legacy","optimized"):
         v=[r for r in pairs if r["left"]=="uniform" and r["right"]==name]
         if v:

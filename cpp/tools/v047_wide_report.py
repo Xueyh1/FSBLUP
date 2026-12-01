@@ -75,12 +75,16 @@ def finished(arm, n, nref):
     resource = (arm/"resources.tsv").read_text().strip().split()
     assert int(resource[-1]) == 0
     assert int(rt["threads"]) == 8
+    logical_prefix = sum(int(v["probes"]) for v in cv)
+    reuse_file = fit/"cv_reuse.tsv"
+    reused_prefix = sum(int(v["reused_prefix"]) for v in rows(reuse_file)) if reuse_file.is_file() else 0
+    assert 0 <= reused_prefix <= logical_prefix
     cost = [*resource[:6], t["selected_alpha"], t["selected_beta"],
-            t["selection_score"], t["candidates_scored"],
-            sum(int(v["probes"]) for v in cv), rhs, products, model["Vu"], model["Ve"],
+            t["selection_score"], t["candidates_fully_scored"],
+            logical_prefix, rhs, products, model["Vu"], model["Ve"],
             max(float(v["max_true_residual_over_tolerance"]) for v in audit),
             digest(fit/"predictions.tsv"),t.get("approved_scoring_points",t["candidates_scored"]),
-            first(fit/"cache_usage.tsv")["feature_bytes"],cross,products+cross]
+            first(fit/"cache_usage.tsv")["feature_bytes"],cross,products+cross,t["candidates_scored"],reused_prefix,logical_prefix-reused_prefix]
     return p, cost
 
 
@@ -154,7 +158,8 @@ def main():
     table(a.out/"status.tsv",["job","host","affinity","arm","state","exit"],status)
     table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
-          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes","cross_rhs","total_matvec_including_cross"],costs)
+          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes","cross_rhs","total_matvec_including_cross","cv_scored_any_precision",
+          "cv_reused_prefix_entries","cv_new_prefix_entries"],costs)
     table(a.out/"repeatability.tsv", ["reference_job","job","arm","max_du","max_dyhat",
           "percent","k","overlap"],repeated)
     table(a.out/"stages.tsv", ["job","arm","source","stage","field","value"], stages)
@@ -167,7 +172,8 @@ def main():
         for column, metric in ((4,"wall_s"),(5,"user_s"),(6,"system_s"),
                                (7,"peak_rss_kib"),(13,"cv_complete"),
                                (14,"cv_probes"),(15,"rhs"),(16,"matvec"),(21,"eligible"),
-                               (22,"logical_feature_bytes")):
+                               (22,"logical_feature_bytes"),(25,"cv_scored_any_precision"),
+                               (26,"cv_reused_prefix_entries"),(27,"cv_new_prefix_entries")):
             values = [float(row[column]) for row in selected]
             if values:
                 med = statistics.median(values)
