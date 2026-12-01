@@ -1,0 +1,46 @@
+pair	alpha	beta	uniform_valid	uniform_score	coarse_score	review_status	fine_score	fine_minus_uniform	uniform_reason	review_reason
+0	0.0	0.0	1	1.2256080179648579	1.2256080179648579	screened_out	nan	NA		NA
+0	0.0	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.000000 beta=0.250000 repeat=1 fold=2: stochastic REML iteration-limit	alpha=0.000000 beta=0.250000 repeat=1 fold=2: stochastic REML iteration-limit
+0	0.0	0.5	1	1.220412215601177	1.2204265912911043	reviewed	1.220412215601177	0.0		NA
+0	0.0	0.75	1	1.2204125493866356	1.2204268875289697	reviewed	1.2204125493866356	0.0		NA
+0	0.0	1.0	1	1.2204125166056445	1.2204270481584716	screened_out	nan	NA		NA
+0	0.25	0.0	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.25	0.25	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.25	0.5	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.500000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.25	0.75	0	nan	nan	fit_failed	nan	NA	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+0	0.5	0.0	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.000000 repeat=1 fold=1: stochastic REML iteration-limit	NA
+0	0.5	0.25	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.5	0.5	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.500000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+0	0.75	0.0	0	nan	nan	fit_failed	nan	NA	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+0	0.75	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.750000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.750000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+0	1.0	0.0	1	0.95306818608166788	0.95306818639136637	reviewed	0.95306818608166788	0.0		NA
+1	0.0	0.0	1	1.2256080179648579	1.2256080179648579	screened_out	nan	NA		NA
+1	0.0	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.000000 beta=0.250000 repeat=1 fold=2: stochastic REML iteration-limit	alpha=0.000000 beta=0.250000 repeat=1 fold=2: stochastic REML iteration-limit
+1	0.0	0.5	1	1.220412215601177	1.2204265912911043	reviewed	1.220412215601177	0.0		NA
+1	0.0	0.75	1	1.2204125493866356	1.2204268875289697	reviewed	1.2204125493866356	0.0		NA
+1	0.0	1.0	1	1.2204125166056445	1.2204270481584716	screened_out	nan	NA		NA
+1	0.25	0.0	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+1	0.25	0.25	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+1	0.25	0.5	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.500000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+1	0.25	0.75	0	nan	nan	fit_failed	nan	NA	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+1	0.5	0.0	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.000000 repeat=1 fold=1: stochastic REML iteration-limit	NA
+1	0.5	0.25	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+1	0.5	0.5	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.500000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+1	0.75	0.0	0	nan	nan	fit_failed	nan	NA	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+1	0.75	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.750000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.750000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+1	1.0	0.0	1	0.95306818608166788	0.95306818639136637	reviewed	0.95306818608166788	0.0		NA
+2	0.0	0.0	1	1.2256080179648579	1.2256080179648579	screened_out	nan	NA		NA
+2	0.0	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.000000 beta=0.250000 repeat=1 fold=2: stochastic REML iteration-limit	alpha=0.000000 beta=0.250000 repeat=1 fold=2: stochastic REML iteration-limit
+2	0.0	0.5	1	1.220412215601177	1.2204265912911043	reviewed	1.220412215601177	0.0		NA
+2	0.0	0.75	1	1.2204125493866356	1.2204268875289697	reviewed	1.2204125493866356	0.0		NA
+2	0.0	1.0	1	1.2204125166056445	1.2204270481584716	screened_out	nan	NA		NA
+2	0.25	0.0	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+2	0.25	0.25	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+2	0.25	0.5	0	nan	nan	ineligible	nan	NA	alpha=0.250000 beta=0.500000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+2	0.25	0.75	0	nan	nan	fit_failed	nan	NA	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.250000 beta=0.750000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+2	0.5	0.0	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.000000 repeat=1 fold=1: stochastic REML iteration-limit	NA
+2	0.5	0.25	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+2	0.5	0.5	0	nan	nan	budget_unreviewed	nan	NA	alpha=0.500000 beta=0.500000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	NA
+2	0.75	0.0	0	nan	nan	fit_failed	nan	NA	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.750000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+2	0.75	0.25	0	nan	nan	fit_failed	nan	NA	alpha=0.750000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted	alpha=0.750000 beta=0.250000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+2	1.0	0.0	1	0.95306818608166788	0.95306818639136637	reviewed	0.95306818608166788	0.0		NA
