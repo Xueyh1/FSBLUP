@@ -1,10 +1,13 @@
 #include "cache.hpp"
 #include "review_cache.hpp"
 #include "trait_plan.hpp"
+#include <dirent.h>
 #include <fstream>
 #include <future>
 #include <iostream>
 #include <malloc.h>
+#include <sys/syscall.h>
+#include <thread>
 #include <unistd.h>
 using namespace fsb;
 namespace {
@@ -19,8 +22,52 @@ struct Scratch {
     fs::remove_all(path, error);
   }
 };
-size_t entries(const char *p) {
-  return std::distance(fs::directory_iterator(p), fs::directory_iterator());
+size_t threads() {
+  return std::distance(fs::directory_iterator("/proc/self/task"),
+                       fs::directory_iterator());
+}
+size_t open_fds() {
+  auto close = [](DIR *p) { closedir(p); };
+  std::unique_ptr<DIR, decltype(close)> dir(opendir("/proc/self/fd"), close);
+  require(bool(dir), "cannot enumerate open descriptors");
+  const string probe = std::to_string(dirfd(dir.get()));
+  size_t count = 0;
+  while (auto *item = readdir(dir.get())) {
+    string name(item->d_name);
+    if (name != "." && name != ".." && name != probe)
+      ++count;
+  }
+  return count;
+}
+template <typename Predicate> void wait_until(Predicate ready) {
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
+  while (!ready() && std::chrono::steady_clock::now() < deadline)
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+}
+size_t baseline_threads() {
+  // Start sanitizer/pthread services. Only count them after this known
+  // joined worker's kernel task entry has disappeared.
+  pid_t tid = 0;
+  std::thread([&] { tid = syscall(SYS_gettid); }).join();
+  const auto path = fs::path("/proc/self/task") / std::to_string(tid);
+  wait_until([&] { return !fs::exists(path); });
+  require(!fs::exists(path),
+          "joined baseline worker persisted in /proc/self/task");
+  return threads();
+}
+struct ResourceSample {
+  size_t files, tasks, first_files, first_tasks;
+};
+ResourceSample sample_resources(size_t expected_tasks) {
+  ResourceSample result{};
+  result.files = result.first_files = open_fds();
+  result.tasks = result.first_tasks = threads();
+  if (result.tasks != expected_tasks) {
+    wait_until([&] { return (result.tasks = threads()) == expected_tasks; });
+    result.files = open_fds();
+  }
+  return result;
 }
 long kib(const string &field) {
   std::ifstream f("/proc/self/smaps_rollup");
@@ -92,6 +139,7 @@ int main(int argc, char **argv) {
       }
       return batch.fits;
     };
+    const size_t service_threads = baseline_threads();
     auto expected = check_batch(opt);
     auto exact = opt;
     exact.varcomp = "ai-reml";
@@ -199,18 +247,54 @@ int main(int argc, char **argv) {
     };
     for (int j = 0; j < 4; ++j)
       iterate();
-    auto files = entries("/proc/self/fd"), threads = entries("/proc/self/task");
-    std::cout << "cycles\tfd\tthreads\tallocated_bytes\trss_KiB\tpss_KiB\n";
+    const size_t files = open_fds();
+    // Positive controls: keep a descriptor and a live worker until after
+    // the bounded check. Both must remain visible to the sampler.
+    {
+      std::ifstream held("/dev/null");
+      require(bool(held), "cannot open descriptor control");
+      std::promise<void> started;
+      auto ready = started.get_future();
+      std::future<void> worker;
+      // On sampler error, destroying the promise releases the worker before
+      // the worker future is destroyed and joined.
+      std::promise<void> stop;
+      worker =
+          std::async(std::launch::async, [done = stop.get_future(), &started] {
+            started.set_value();
+            done.wait();
+          });
+      ready.wait();
+      auto sample = sample_resources(service_threads);
+      stop.set_value();
+      worker.get();
+      require(sample.files == files + 1 && sample.tasks > service_threads,
+              "sampler missed a live descriptor or worker");
+    }
+    std::cout << "cycles\tfd\tthreads\tallocated_bytes\trss_KiB\tpss_"
+                 "KiB\tfirst_fd\tfirst_threads\n";
     for (size_t j = 0; j <= cycles; ++j) {
       if (j)
         iterate();
       if (j % 25 == 0 || j == cycles) {
-        require(files == entries("/proc/self/fd") &&
-                    threads == entries("/proc/self/task"),
-                "trait batch resource leak");
-        std::cout << j << '\t' << files << '\t' << threads << '\t'
+        auto sample = sample_resources(service_threads);
+        std::cout << j << '\t' << sample.files << '\t' << sample.tasks << '\t'
                   << mallinfo2().uordblks << '\t' << kib("Rss") << '\t'
-                  << kib("Pss") << '\n';
+                  << kib("Pss") << '\t' << sample.first_files << '\t'
+                  << sample.first_tasks << '\n';
+        if (sample.first_files != files ||
+            sample.first_tasks != service_threads || sample.files != files ||
+            sample.tasks != service_threads)
+          std::cerr << "cycle=" << j << " expected_fd=" << files
+                    << " observed_fd=" << sample.first_files
+                    << " final_fd=" << sample.files
+                    << " expected_threads=" << service_threads
+                    << " observed_threads=" << sample.first_tasks
+                    << " final_threads=" << sample.tasks << '\n';
+        require(sample.first_files == files && sample.files == files,
+                "trait batch descriptor count changed");
+        require(sample.tasks == service_threads,
+                "trait worker count did not return to baseline within 100 ms");
       }
     }
   } catch (const std::exception &e) {
