@@ -101,7 +101,7 @@ def main():
         for name in ("uniform", "legacy", "optimized"):
             arm = job/name
             if not (arm/"exit").exists():
-                status.append([job.name, host, mask, name, "running" if arm.exists() else "unstarted", ""])
+                status.append([job.name, host, mask, name, "no_exit_receipt" if arm.exists() else "no_arm_directory", ""])
                 continue
             rc = int((arm/"exit").read_text())
             status.append([job.name, host, mask, name, "failed" if rc else "complete", rc])
