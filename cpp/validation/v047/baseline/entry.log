@@ -1,0 +1,28 @@
+2026-12-01T21:36:31+08:00
+19425fed5b7e069e181cfd3b49436c3ba983adb5
+## dev/0.4.7
+19425fed5b7e069e181cfd3b49436c3ba983adb5	refs/heads/cpp
+cmake version 3.31.8
+g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-15)
+clang version 22.1.8 (CentOS 22.1.8-1.el9)
+valgrind-3.27.1
+openblas-srpm-macros-2-11.el9.noarch
+openblas-0.3.29-1.el9.x86_64
+openblas-openmp-0.3.29-1.el9.x86_64
+openblas-openmp64-0.3.29-1.el9.x86_64
+openblas-serial-0.3.29-1.el9.x86_64
+openblas-openmp64_-0.3.29-1.el9.x86_64
+openblas-serial64-0.3.29-1.el9.x86_64
+openblas-serial64_-0.3.29-1.el9.x86_64
+openblas-threads-0.3.29-1.el9.x86_64
+openblas-threads64-0.3.29-1.el9.x86_64
+openblas-threads64_-0.3.29-1.el9.x86_64
+openblas-devel-0.3.29-1.el9.x86_64
+flexiblas-openblas-openmp-3.0.4-9.el9.x86_64
+flexiblas-openblas-openmp64-3.0.4-9.el9.x86_64
+#define ARMA_VERSION_MAJOR 11
+#define ARMA_VERSION_MINOR 4
+#define ARMA_VERSION_PATCH 2
+15a04e69c222eb6c01094b5c7ff8a249b36bb22788d72519646fb85feb267e67  third_party/spdlog-1.15.3.tar.gz
+PARTITION CPUS NODES MEMORY AVAIL
+cluster* 64 1 500000 up
