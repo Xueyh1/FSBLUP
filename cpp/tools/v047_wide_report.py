@@ -92,6 +92,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument("--completed-jobs",type=Path,
+                   help="file of expected Slurm job IDs; require all three completed arms per job")
     a = p.parse_args()
     a.out.mkdir()
     status, costs, comparison, stages, repeated = [], [], [], [], []
@@ -155,6 +157,13 @@ def main():
             for pct in (1,5,10):
                 k = (len(ranks[0])*pct+99)//100
                 comparison.append([job.name,left,right,*delta,pct,k,len(set(ranks[0][:k]) & set(ranks[1][:k]))])
+    if a.completed_jobs:
+        ids = a.completed_jobs.read_text().split()
+        expected = {(job, arm) for job in ids for arm in ("uniform","legacy","optimized")}
+        observed = {(r[0].split("-")[1], r[3]) for r in status if r[4] == "complete"}
+        if not ids or len(ids) != len(set(ids)) or len(status) != len(expected) or observed != expected:
+            raise ValueError(f"terminal receipt inventory differs: missing {sorted(expected-observed)}, "
+                             f"unexpected {sorted(observed-expected)}")
     table(a.out/"status.tsv",["job","host","affinity","arm","state","exit"],status)
     table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
