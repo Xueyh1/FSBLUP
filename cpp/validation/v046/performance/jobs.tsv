@@ -3,6 +3,6 @@ id	job	state	scheduler_elapsed	exit_code	allocated_cpus	requested_memory
 33998	fs046-pair-wide	CANCELLED by 1032	00:00:46	0:0	16	68G
 33999	fs046-traits	COMPLETED	00:03:11	0:0	2	1500M
 34009	fs046-pair-medium	FAILED	00:00:35	1:0	4	1800M
-34010	fs046-pair-wide	RUNNING	00:08:22	0:0	16	68G
+34010	fs046-pair-wide	RUNNING	00:33:13	0:0	16	68G
 34015	fs046-pair-medium	COMPLETED	00:01:03	0:0	4	1800M
 34019	fs046-p4-controls	COMPLETED	00:00:05	0:0	2	600M

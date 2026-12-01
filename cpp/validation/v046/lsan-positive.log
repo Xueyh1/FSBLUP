@@ -1,0 +1,11 @@
+
+=================================================================
+==1008240==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 79 byte(s) in 1 object(s) allocated from:
+    #0 0x000000432b83 in malloc (/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/standalone-leak/control+0x432b83) (BuildId: 7428dd44471b6bb407bf49cb462fe526fe72ffb1)
+    #1 0x000000436351 in allocation(bool) /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/tools/debug/control.cpp:9:41
+    #2 0x000000436467 in main /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/tools/debug/control.cpp:18:5
+    #3 0x7f8f6822a60f in __libc_start_call_main (/lib64/libc.so.6+0x2a60f) (BuildId: a0c9599772f18aa10b6f2220ec80f9b6f7a63994)
+
+SUMMARY: LeakSanitizer: 79 byte(s) leaked in 1 allocation(s).

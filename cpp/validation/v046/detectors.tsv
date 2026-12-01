@@ -1,4 +1,4 @@
 batch	Release	ASan_UBSan_LSan	TSan	Memcheck	controls	controls_ok	cycles	FD_start	FD_end	threads_start	threads_end	RSS_start_KiB	RSS_end_KiB	lifetime_memcheck_clean
 1	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	6	1	1000	4	4	1	1	20912	23012	1
-2	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	running	0	0	pending							0
-3	100% tests passed, 0 tests failed out of 32	100% tests passed, 0 tests failed out of 32	100% tests passed, 0 tests failed out of 32	running	0	0	pending							0
+2	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	100% tests passed, 0 tests failed out of 31	6	1	1000	4	4	1	1	20804	20904	1
+3	100% tests passed, 0 tests failed out of 32	100% tests passed, 0 tests failed out of 32	100% tests passed, 0 tests failed out of 32	100% tests passed, 0 tests failed out of 32	6	1	1000	4	4	1	1	20868	20928	1

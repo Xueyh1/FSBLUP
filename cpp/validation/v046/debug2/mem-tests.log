@@ -61,3 +61,8 @@ Test project /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/a
 29/31 Test #30: parent_pairs .....................   Passed   10.53 sec
       Start 31: staged_search
 30/31 Test #31: staged_search ....................   Passed   29.86 sec
+31/31 Test #29: prospective_scores ...............   Passed  101.62 sec
+
+100% tests passed, 0 tests failed out of 31
+
+Total Test time (real) = 987.66 sec

@@ -8,7 +8,7 @@
 
 **初筛与部署。** 在两个折种子、两个探针种子、两档额度及两种存储的 16 次比较中，初筛加精评都恢复该有限网格的独立最优权重。其中 8 次终拟合成功，96 个候选的前 1、5、10 名与独立参考全部一致。其他 8 次中有 4 次耗尽探针、4 次达到 REML 迭代上限。固定选中的权重独立重跑，提高全群探针上限或起始前缀后，两个种子的逐 ID 预测最大绝对误差均低于 4.02×10⁻⁹。[逐次失败与计算成本](validation/v046/numerics/summary.tsv) · [单独全群复评](validation/v046/numerics/refits.tsv)
 
-**兼容性。** 在相同输入的 15 点搜索上，比对重新编译的 0.4.5、首批 0.4.6、重构后以及最终版本的模型、预测和折表。公开 hidden_reml 用例及官方 1407/198/74 示例也按 ID 复跑。[文件 SHA-256](validation/v046/compatibility/checksums) · [CLI 与预算语义](validation/v046/methods.md)
+**兼容性。** 在相同输入的 15 点搜索上，比对重新编译的 0.4.5、首批 0.4.6、重构后以及最终版本的模型、预测和折表。对该次搜索的所有既有 TSV 列逐行检查，仅耗时与进程 RSS 列出现差异。公开 hidden_reml 用例及官方 1407/198/74 示例也按 ID 复跑。[逐文件旧列对照](validation/v046/compatibility/columns.tsv)[文件 SHA-256](validation/v046/compatibility/checksums) · [CLI 与预算语义](validation/v046/methods.md)
 
 **软件检测。** 各批快照独立构建 Release、启用泄漏检测的 ASan+UBSan、TSan 和 Valgrind Memcheck。另在独立目录运行单独的 ASan、UBSan、LSan 与阳性对照。拟合、搜索、重试和故障展开的同进程测试预热后运行 1000 轮，prepare 成功和失败另运行 1000 轮。记录 FD、线程、RSS/PSS、存活分配及退出堆。最终 Release 另重跑整套 CTest，在 Python 夹具边界记录了 218 个正常退出和 53 个非零退出的 CLI 子进程。每次非零退出均在通过的测试内，原始命令和错误流见归档。单独 LSan 的第一次通用阳性对照正常退出，未检出注入泄漏。替换为独立的 79 字节泄漏夹具后重新运行整套 CTest 和对照，干净进程返回 0，泄漏进程返回 23 并给出准确字节数。[分批检测](validation/v046/detectors.tsv) · [单独检测器](validation/v046/standalone-sanitizers.tsv) · [逐夹具退出计数](validation/v046/fixture-exits.tsv) · [prepare 生命周期](validation/v046/prepare-lifetime.tsv)
 

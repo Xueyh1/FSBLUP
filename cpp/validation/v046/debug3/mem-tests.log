@@ -38,3 +38,33 @@ Test project /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/a
       Start 19: score_units
 18/32 Test #18: equivalent_design ................   Passed   50.69 sec
       Start 20: retry_budget
+19/32 Test #19: score_units ......................   Passed   21.10 sec
+      Start 21: stream_plan
+20/32 Test #20: retry_budget .....................   Passed   39.61 sec
+      Start 22: cache_versions
+21/32 Test #22: cache_versions ...................   Passed   26.29 sec
+      Start 23: interior_modes
+22/32 Test #23: interior_modes ...................   Passed   51.44 sec
+      Start 24: validation_population
+23/32 Test #24: validation_population ............   Passed   16.54 sec
+      Start 25: opposite_faces
+24/32 Test #21: stream_plan ......................   Passed  157.31 sec
+      Start 26: grm_orientation
+25/32 Test #25: opposite_faces ...................   Passed   66.19 sec
+      Start 27: score_prediction
+26/32 Test #27: score_prediction .................   Passed   23.34 sec
+      Start 28: hidden_peak
+27/32 Test #26: grm_orientation ..................   Passed  122.32 sec
+      Start 29: prospective_scores
+28/32 Test #28: hidden_peak ......................   Passed   90.25 sec
+      Start 30: parent_pairs
+29/32 Test #30: parent_pairs .....................   Passed   10.33 sec
+      Start 31: staged_search
+30/32 Test #31: staged_search ....................   Passed   29.87 sec
+      Start 32: parent_cache_control
+31/32 Test #32: parent_cache_control .............   Passed   34.38 sec
+32/32 Test #29: prospective_scores ...............   Passed  110.22 sec
+
+100% tests passed, 0 tests failed out of 32
+
+Total Test time (real) = 998.39 sec
