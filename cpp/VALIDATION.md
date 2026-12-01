@@ -8,6 +8,10 @@
 
 发布源码快照为 `eff8bba`。采用该快照编译的 Linux x86_64 包已在无 R 的 UBI 9 Minimal 上完成官方 C 模式 nearPD 拟合。独立重建使用 Matrix 1.7-0 和 rrBLUP 4.6.3。1407 个体的修正核最大逐元素差为 5.98×10⁻¹⁴，相对 Frobenius 差为 5.23×10⁻¹⁴。178 个参考与 20 个候选的 u、yhat 最大绝对差分别为 4.33×10⁻⁶、4.14×10⁻⁶，相同 λ 的独立 GLS 最大差为 5.46×10⁻¹¹。这些误差的基准是独立实现。投影本身相对加过 jitter 的输入改变 8.55089%。[官方示例逐项误差](validation/v047/package/official.json) · [干净环境执行日志](validation/v047/package/smoke.log) · [协方差修正与候选名单敏感性](validation/v047/covariance/README.md)
 
+发布 ELF 的独立基准、同进程寿命与检测器均有对应的终态作业记录。Release、ASan+UBSan（开启泄漏检测）、独立 TSan、独立 LSan 和独立 Valgrind Memcheck 在更新采样夹具后各通过 35 项。初次 Memcheck 为 34/35，一处资源计数断言缺少可区分的最终 FD 和线程读数；原始失败被保留。修订后的夹具检验故意持有的 FD 和仍活跃的线程，五个对应的应用 ELF 哈希均与初次一致。1000 轮真实失败及重试后 FD 为 4、线程为 1；独立 Memcheck 寿命进程报告 0 错误，直接、间接和可能丢失均为 0 B。[完整检测记录、例外和复现](validation/v047/debug/README.md)
+
+多性状 C++ 算子在两种参考掩码上分别重建训练限制和设计。同一发布核心的四个性状各有 360 个候选，444 次运行的前 1%、5%、10% 名单与独立 dense GLS 完全一致。随机 AI/EM 在探针或方差精度不足时仍可返回可诊断的失败，详细结果列出了估参状态及对应成本。[逐 ID、多面板与失败对照](validation/v047/traits/README.md) · [通过发布 ELF 的中型选权对照](validation/v047/screening/integrated/README.md) · [本轮复现入口](validation/v047/README.md)
+
 ## 0.4.6 数值、兼容性与调试
 
 本轮起点是远端 cpp 与本地共同的 `8a66d1cbd2e2d824301e24cbb4cbd9538e200f23`，开始时工作树干净。首先在全新目录重新编译基线，通过原 30 项 Release CTest，另行调用 hidden_peak.py、prospective.py、parent_pairs.py。最终构建包含 32 个 CTest。公开示例包和 15 万模拟面板作为固定输入复用，拟合、计时与候选排序均由本轮进程生成。[模块与提交](validation/v046/architecture.md) · [环境及指纹](validation/v046/environment.txt) · [基线 CTest](validation/v046/baseline-ctest.log) · [最终 Release CTest](validation/v046/final-ctest.log)
