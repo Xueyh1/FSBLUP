@@ -52,22 +52,30 @@ def finished(arm, n, nref):
         for k in ("u", "yhat"):
             v[k] = float(v[k])
             assert math.isfinite(v[k])
-    audit = list(rows(fit/"cv_pcg_summary.tsv")) + list(rows(fit/"pcg_summary.tsv"))
+    cv = list(rows(fit/"cv_pcg_summary.tsv"))
+    audit = cv + list(rows(fit/"pcg_summary.tsv"))
+    rhs = sum(int(v["rhs"]) for v in audit)
+    products = sum(int(v["matvec"]) for v in audit)
+    cross = sum(int(v["cross_rhs"]) for v in audit)
     rt = first(fit/"runtime.tsv")
     t = first(fit/"tuning.tsv")
     if (fit/"deployment.tsv").exists():
         dep = first(fit/"deployment.tsv")
         assert dep["prediction_validated"] == "1"
+        attempts = list(rows(fit/"final_attempts.tsv"))
+        assert len(attempts) == int(dep["attempts"])
+        cross = sum(int(v["cross_rhs"]) for v in cv) + sum(int(v["cross_RHS"]) for v in attempts)
+        rhs = int(dep["total_RHS"])
+        products = int(dep["total_matvec_including_cross"])-cross
     resource = (arm/"resources.tsv").read_text().strip().split()
     assert int(resource[-1]) == 0
     assert int(rt["threads"]) == 8
     cost = [*resource[:6], t["selected_alpha"], t["selected_beta"],
             t["selection_score"], t["candidates_scored"],
-            sum(int(v["probes"]) for v in audit[:-1]), sum(int(v["rhs"]) for v in audit),
-            sum(int(v["matvec"]) for v in audit), model["Vu"], model["Ve"],
+            sum(int(v["probes"]) for v in cv), rhs, products, model["Vu"], model["Ve"],
             max(float(v["max_true_residual_over_tolerance"]) for v in audit),
             digest(fit/"predictions.tsv"),t.get("approved_scoring_points",t["candidates_scored"]),
-            first(fit/"cache_usage.tsv")["feature_bytes"]]
+            first(fit/"cache_usage.tsv")["feature_bytes"],cross,products+cross]
     return p, cost
 
 
@@ -122,7 +130,7 @@ def main():
     table(a.out/"status.tsv",["job","host","affinity","arm","state","exit"],status)
     table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
-          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes"],costs)
+          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes","cross_rhs","total_matvec_including_cross"],costs)
     table(a.out/"stages.tsv", ["job","arm","source","stage","field","value"], stages)
     common = {r[0] for r in comparison if r[1:3] == ["uniform", "optimized"]}
     # Only complete matched three-arm replicates enter this summary.
