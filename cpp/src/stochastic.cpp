@@ -493,7 +493,13 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
   if (screen) {
     std::stable_sort(samples.begin(), samples.end(),
                      [](const Sample &a, const Sample &b) {
-                       return a.gain + a.error > b.gain + b.error;
+                       // Keep upper-bound ordering strict even for an
+                       // unresolved nonfinite screen.
+                       auto upper = [](const Sample &s) {
+                         double bound = s.gain + s.error;
+                         return std::isnan(bound) ? arma::datum::inf : bound;
+                       };
+                       return upper(a) > upper(b);
                      });
   }
   size_t checked = 0;
@@ -504,12 +510,8 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
          (i + 1 < samples.size() && samples[i + 1].gain >= v.gain)))
       continue;
     if (screen) {
-      if (!std::isfinite(v.gain) || !std::isfinite(v.error) ||
-          v.depth > p.o.slq_tol) {
-        best.unresolved = true;
-        continue;
-      }
-      if (v.gain + v.error < 0)
+      if (std::isfinite(v.gain) && std::isfinite(v.error) &&
+          v.depth <= p.o.slq_tol && v.gain + v.error < 0)
         continue;
       if (checked == 4) {
         best.unresolved = true;
@@ -517,6 +519,10 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
       }
       ++checked;
       v = evaluate_ratio(v.ratio, true, "pcg-checked-face-screen");
+      if (!std::isfinite(v.gain) || !std::isfinite(v.error)) {
+        best.unresolved = true;
+        continue;
+      }
     }
     if (v.gain > v.error && v.depth <= p.o.slq_tol && v.gain > best.gain) {
       best.g = v.g;
@@ -594,7 +600,15 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
         a.logdet_samples[i] =
             probes.rules[i].second.logdet(estimate.g, estimate.e) -
             controls(0, i);
-      a.logdet_samples -= arma::mean(a.logdet_samples);
+      // Re-evaluate at the adopted variances. The last scored Newton iterate
+      // can differ from an accepted spectral optimum or variance boundary.
+      if (a.logdet_samples.is_finite()) {
+        a.logdet_samples -= arma::mean(a.logdet_samples);
+        a.logdet_se = arma::stddev(a.logdet_samples) / std::sqrt(double(n));
+      } else {
+        a.logdet_samples.reset();
+        a.logdet_se = NAN;
+      }
     }
     return estimate;
   };

@@ -1,5 +1,6 @@
 #include "design.hpp"
 #include "linear.hpp"
+#include "trait_plan.hpp"
 namespace fsb {
 double solver_workspace(size_t n, size_t targets, size_t p,
                         const FitOptions &o) {
@@ -24,30 +25,63 @@ double solver_workspace(size_t n, size_t targets, size_t p,
     work += 160. * n * n;
   return work;
 }
-Model fit_operator(const TrainKernel &input, const mat &training,
-                   const mat &targets, const vec &y, const FitOptions &o,
-                   FitAudit &audit) {
-  string context = std::move(audit.context);
-  audit = {};
-  audit.context = std::move(context);
-  audit.n = y.n_elem;
-  size_t n = y.n_elem, p = targets.n_cols;
-  require(training.n_rows == n && y.is_finite(), "invalid training response");
-  double work = solver_workspace(n, targets.n_rows, p, o);
+namespace {
+void check_workspace(size_t n, size_t targets, size_t p, const FitOptions &o,
+                     FitAudit &audit) {
+  double work = solver_workspace(n, targets, p, o);
   if (work / 1048576. >= o.memory_mb)
     throw std::runtime_error("training solver needs " +
                              std::to_string(work / 1048576.) +
                              " MiB, exceeding --memory-mb; use fixed PCG or an "
                              "operator with Hutchinson traces");
   audit.workspace_mib = work / 1048576.;
-  BalancedDesign design(training, targets);
+}
+
+void prepare_nystrom(TrainKernel &kernel, const FitOptions &o,
+                     FitAudit &audit) {
+  auto tick = std::chrono::steady_clock::now();
+  size_t n = kernel.diagonal.n_elem, m = std::min(n, size_t(o.rank));
+  mat basis(n, m, arma::fill::zeros);
+  uvec ix(m);
+  for (size_t i = 0; i < m; ++i) {
+    ix[i] = (n * i) / m;
+    basis(ix[i], i) = 1;
+  }
+  auto operator_start = std::chrono::steady_clock::now();
+  mat cols = kernel.apply(basis);
+  audit.operator_seconds +=
+      std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                    operator_start)
+          .count();
+  audit.matvec += m;
+  mat w = cols.rows(ix);
+  vec d;
+  mat q;
+  require(arma::eig_sym(d, q, .5 * w + .5 * w.t()),
+          "Nystrom eigensolve failed");
+  uvec keep = arma::find(d > arma::datum::eps * m * d.max());
+  mat f = cols * q.cols(keep);
+  f.each_row() /= arma::sqrt(d.elem(keep)).t();
+  audit.prec_rank = keep.n_elem;
+  kernel.low_rank = std::make_shared<mat>(std::move(f));
+  audit.prec_seconds +=
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - tick)
+          .count();
+}
+
+Model fit_with_design(TrainKernel kernel, const BalancedDesign &design,
+                      const vec &intercept_column, const vec &y,
+                      const FitOptions &o, FitAudit &audit) {
+  const size_t n = y.n_elem, p = design.target.n_cols;
+  require(n == design.train.n_rows && y.is_finite(),
+          "invalid training response");
   const auto &xt = design.train, &x = design.target;
-  TrainKernel kernel = input;
-  kernel.dense = [fn = input.dense, cost = input.dense_column_cost, &audit] {
+  kernel.dense = [fn = std::move(kernel.dense), cost = kernel.dense_column_cost,
+                  &audit] {
     audit.matvec += cost;
     return fn();
   };
-  kernel.apply = [fn = input.apply, &audit](const mat &v) {
+  kernel.apply = [fn = std::move(kernel.apply), &audit](const mat &v) {
     auto start = std::chrono::steady_clock::now();
     mat res = fn(v);
     audit.operator_seconds +=
@@ -55,31 +89,6 @@ Model fit_operator(const TrainKernel &input, const mat &training,
             .count();
     return res;
   };
-  if (o.preconditioner == "nystrom") {
-    auto tick = std::chrono::steady_clock::now();
-    size_t n = y.n_elem, m = std::min(n, size_t(o.rank));
-    mat basis(n, m, arma::fill::zeros);
-    uvec ix(m);
-    for (size_t i = 0; i < m; ++i) {
-      ix[i] = (n * i) / m;
-      basis(ix[i], i) = 1;
-    }
-    mat cols = kernel.apply(basis);
-    audit.matvec += m;
-    mat w = cols.rows(ix);
-    vec d;
-    mat q;
-    require(arma::eig_sym(d, q, .5 * w + .5 * w.t()),
-            "Nystrom eigensolve failed");
-    uvec keep = arma::find(d > arma::datum::eps * m * d.max());
-    mat f = cols * q.cols(keep);
-    f.each_row() /= arma::sqrt(d.elem(keep)).t();
-    audit.prec_rank = keep.n_elem;
-    kernel.low_rank = std::make_shared<mat>(std::move(f));
-    audit.prec_seconds +=
-        std::chrono::duration<double>(std::chrono::steady_clock::now() - tick)
-            .count();
-  }
   int initial = 0, center = 0;
   vec yt = y;
   std::frexp(arma::abs(yt).max(), &initial);
@@ -165,10 +174,9 @@ Model fit_operator(const TrainKernel &input, const mat &training,
   vec yh = x * b + u;
   vec fixed_trend = x * trend;
   for (size_t i = 0; i < yh.n_elem; ++i)
-    yh[i] =
-        std::scalbn((std::scalbn(yh[i], center) + fixed_trend[i]) +
-                        (intercept ? offset * targets(i, design.intercept) : 0),
-                    initial);
+    yh[i] = std::scalbn((std::scalbn(yh[i], center) + fixed_trend[i]) +
+                            (intercept ? offset * intercept_column[i] : 0),
+                        initial);
   for (auto &v : u)
     v = std::scalbn(v, exponent);
   for (size_t j = 0; j < p; ++j)
@@ -191,6 +199,60 @@ Model fit_operator(const TrainKernel &input, const mat &training,
    * failed candidates. */
   audit.status = status;
   return {b, u, yh, g ? e / g : INFINITY, vu, ve, objective, status};
+}
+vec original_intercept(const mat &targets, const BalancedDesign &design) {
+  if (design.intercept < targets.n_cols)
+    return targets.col(design.intercept);
+  return {};
+}
+void reset_fit_audit(FitAudit &audit, size_t n) {
+  string context = std::move(audit.context);
+  audit = {};
+  audit.context = std::move(context);
+  audit.n = n;
+}
+} // namespace
+
+Model fit_operator(const TrainKernel &input, const mat &training,
+                   const mat &targets, const vec &y, const FitOptions &o,
+                   FitAudit &audit) {
+  reset_fit_audit(audit, y.n_elem);
+  require(training.n_rows == y.n_elem && input.diagonal.n_elem == y.n_elem &&
+              y.is_finite(),
+          "invalid training response");
+  check_workspace(y.n_elem, targets.n_rows, targets.n_cols, o, audit);
+  BalancedDesign design(training, targets);
+  TrainKernel kernel = input;
+  if (o.preconditioner == "nystrom")
+    prepare_nystrom(kernel, o, audit);
+  return fit_with_design(std::move(kernel), design,
+                         original_intercept(targets, design), y, o, audit);
+}
+
+PreparedTraitFit prepare_trait_fits(TrainKernel kernel, const mat &training,
+                                    const mat &targets, FitOptions options,
+                                    FitAudit &setup) {
+  reset_fit_audit(setup, training.n_rows);
+  require(kernel.diagonal.n_elem == training.n_rows &&
+              kernel.ids.size() == training.n_rows,
+          "trait plan training dimensions or IDs mismatch");
+  check_workspace(training.n_rows, targets.n_rows, targets.n_cols, options,
+                  setup);
+  BalancedDesign design(training, targets);
+  vec intercept_column = original_intercept(targets, design);
+  if (options.preconditioner == "nystrom")
+    prepare_nystrom(kernel, options, setup);
+  options.ids = nullptr; // Training probe identity is owned by kernel.ids.
+  return [kernel = std::move(kernel), design = std::move(design),
+          intercept_column = std::move(intercept_column),
+          options = std::move(options),
+          mib = setup.workspace_mib](const vec &y, FitAudit &audit) {
+    reset_fit_audit(audit, y.n_elem);
+    audit.workspace_mib = mib;
+    if (options.preconditioner == "nystrom")
+      audit.prec_rank = kernel.low_rank->n_cols;
+    return fit_with_design(kernel, design, intercept_column, y, options, audit);
+  };
 }
 Model fit_model(const mat &k, const mat &x, const vec &y, const uvec &t,
                 const FitOptions &o, FitAudit &a) {

@@ -24,6 +24,7 @@ const char *help = R"(fsblup 0.4.6
   Default tuning uses balanced 5-fold CV twice with seed 42. --out must be new or empty.
   --b-calibration legacy-bb000|match-moments  Calibrate O on measured Gss (mode B).
   --omics-availability as-observed|mask-validation-omics  Fold assay availability.
+  prepare: --parent-cache-slots N   Repeated parent-pair table capacity, 0 disables it.
   --design-panel N   Batch fixed-effect PCG right-hand sides (default 1).
   --likelihood-compare checked|screened   Reuse intercept-only Lanczos rules before checking rival variances.
   --refine-probes N --refine-budget N [--refine-top N --refine-gap X --refine-mc-tol X]

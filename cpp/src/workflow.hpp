@@ -37,6 +37,8 @@ Phenotype phenotype(const Options &, const Table &, double cap);
 FoldDataPolicy fold_data(const Options &, const Table &, const Phenotype &,
                          const Layers &, const Ids &, const fs::path &, double,
                          Cache *, const string &);
+std::optional<Screening> screening_options(const Options &, const FitOptions &,
+                                           bool menu);
 FitOptions fit_options(const Options &, Timing &);
 PdPolicy read_policy(const Options &);
 const char *policy_name(PdPolicy);

@@ -92,7 +92,7 @@ struct Options {
         require(cmd == "fuse", "unknown subcommand: " + cmd);
     }
     if (cmd == "prepare")
-      allowed.insert("snp-format");
+      allowed.insert({"snp-format", "parent-cache-slots"});
     for (int i = 2; i < argc; ++i) {
       string arg = argv[i];
       require(arg.rfind("--", 0) == 0, "expected --option: " + arg);

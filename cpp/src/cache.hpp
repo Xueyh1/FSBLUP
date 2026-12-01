@@ -11,7 +11,7 @@ struct PedigreeOperator {
          parent_evictions = 0, parent_cache_bytes = 0;
   double setup_seconds = 0;
   PedigreeOperator() = default;
-  explicit PedigreeOperator(const Table &);
+  explicit PedigreeOperator(const Table &, size_t parent_cache_slots = 8192);
   mat apply(mat x) const;
   std::function<mat(const mat &)>
   restricted(const uvec &rows, double available_bytes = INFINITY,
@@ -95,7 +95,8 @@ struct Cache {
 void prepare_cache(const fs::path &ped, const fs::path &snp,
                    const fs::path &omics, bool fpkm, const fs::path &dir,
                    double cap, bool two_bit = false,
-                   GrmMethod method = GrmMethod::legacy);
+                   GrmMethod method = GrmMethod::legacy,
+                   size_t parent_cache_slots = 8192);
 void scan_genotypes(
     const fs::path &, const std::function<void(const Ids &)> &,
     const std::function<void(const string &, const std::vector<uint8_t> &)> &);

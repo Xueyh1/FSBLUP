@@ -88,13 +88,22 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
   const auto &folds = plan.folds;
   const auto &truth = plan.truth;
   auto metric = plan.metric;
-  cap = worker_cap = plan.available_mib;
+  auto screen = screening_options(opt, opts, menu);
+  const bool screened = screen.has_value();
+  FitOptions workspace_options = screened ? screen->review : opts;
+  const double retained_samples =
+      screened ? 8. * std::min(double(screen->probe_budget),
+                               95. * folds.size() * screen->review.probes)
+               : 0.;
+  cap = worker_cap = plan.available_mib - retained_samples / 1048576.;
+  require(cap > 0, "paired log determinant samples exceed --memory-mb");
   const mat x = p.x.rows(p.ref);
   const vec y = p.y.elem(p.ref);
   if (!menu && opt.get("parallel", "blas") == "weights") {
-    const auto workspace = plan_cv_workspace(
-        layers, l, refs.size(), p.x, folds, opts, cache, mode, prospective,
-        opt.has("strict-simplex"), cap, integer(opt.get("threads", "1"), 1));
+    const auto workspace =
+        plan_cv_workspace(layers, l, refs.size(), p.x, folds, workspace_options,
+                          cache, mode, prospective, opt.has("strict-simplex"),
+                          cap, integer(opt.get("threads", "1"), 1));
     worker_cap = workspace.worker_mib;
     tm.weight_workers = workspace.workers;
     write_cv_workspace(dir, workspace);
@@ -113,26 +122,10 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       double(opts.log_every), std::ceil(95. * folds.size() * opts.max_reml *
                                         sizeof(Iteration) / trace_budget));
   fold_options.memory_mb = worker_cap;
-  const bool screened = opt.has("refine-probes");
-  std::optional<Screening> screen;
-  if (screened) {
-    require(
-        !menu && opts.trace == "hutchinson" && !opt.has("retry-probes"),
-        "shortlist review requires stochastic search without --retry-probes");
-    FitOptions review = fold_options;
-    review.probes = review.max_probes = integer(opt.get("refine-probes"), 2);
-    require(review.probes > opts.probes,
-            "--refine-probes must exceed --probes");
-    review.mc_tol = number(opt.get("refine-mc-tol", opt.get("mc-tol", ".025")));
-    require(review.mc_tol > 0 && review.mc_tol <= opts.mc_tol,
-            "--refine-mc-tol must be positive and at most --mc-tol");
-    review.record_logdet_samples = true;
-    // The shortlist is serial. Retain the same evaluator and memory cap.
-    double gap = number(opt.get("refine-gap", "0.01"));
-    require(gap >= 0, "--refine-gap must be nonnegative");
-    screen =
-        Screening{size_t(integer(opt.get("refine-top", "3"), 1)),
-                  size_t(integer(opt.get("refine-budget"), 1)), gap, review};
+  if (screen) {
+    screen->review.memory_mb = worker_cap;
+    screen->review.ids = &refs;
+    screen->review.record_every = fold_options.record_every;
     fold_options.max_probes = fold_options.probes;
   }
   string score_policy = opt.get("score-policy", "relative");

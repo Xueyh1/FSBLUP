@@ -125,11 +125,30 @@ with tempfile.TemporaryDirectory() as tmp:
             <= sum(int(x["reserved_probes"]) for x in sheet)
             <= cap
         )
+        valid = [row for row in sheet if math.isfinite(float(row["coarse_score"]))]
+        if valid:
+            winner = min(valid, key=lambda row: float(row["coarse_score"]))
+            radii = [
+                max(abs(float(row[k]) - float(winner[k])) for k in ("alpha", "beta"))
+                for row in sheet
+            ]
+            ring = min(r for r in radii if r > 0)
+            assert [row["nearest_visited_neighbor"] == "1" for row in sheet] == [
+                r == ring for r in radii
+            ]
+            assert all(
+                row["review_status"] != "screened_out"
+                for row in valid
+                if row["nearest_visited_neighbor"] == "1"
+            )
         tun = read(out / "tuning.tsv")[0]
         assert int(tun["unresolved_challengers"]) > 0
         if cap > 1:
             paired = read(out / "paired_cv.tsv")
             assert len(paired) == 2 and all(x["shared_prefix"] == "8" for x in paired)
+            for row in paired:
+                assert row["uncertainty_status"] == "conditional_paired_logdet"
+                assert abs(float(row["paired_logdet_se"])) < 1e-10
             diff = sum(float(x["competitor_minus_selected"]) for x in paired) / 2
             assert abs(diff - float(tun["paired_difference"])) < 1e-12
             outcomes.append(

@@ -25,6 +25,7 @@ std::vector<ScreeningRecord> review_shortlist(Search &search,
     auto &result = trial.result;
     records.push_back({trial.alpha, trial.beta, result.value, result.outcome,
                        "screened_out"});
+    records.back().coarse_reason = result.reason;
     if (fully_scored(result, required))
       complete.push_back(i);
     else if (result.probe_exhausted)
@@ -46,14 +47,30 @@ std::vector<ScreeningRecord> review_shortlist(Search &search,
   }
   std::vector<size_t> shortlist;
   if (!ranked.empty()) {
-    double best = records[ranked.front()].coarse_score;
-    for (size_t i = 0; i < ranked.size(); ++i) {
-      if (i >= plan.finalists &&
-          std::abs(static_cast<long double>(records[ranked[i]].coarse_score) -
-                   best) > static_cast<long double>(plan.near_gap) * rule.scale)
-        break;
-      shortlist.push_back(ranked[i]);
+    const auto &winner = records[ranked.front()];
+    auto distance = [&](size_t i) {
+      return std::max(std::abs(records[i].alpha - winner.alpha),
+                      std::abs(records[i].beta - winner.beta));
+    };
+    double ring = INFINITY;
+    for (size_t i = 0; i < records.size(); ++i) {
+      double radius = distance(i);
+      if (radius > 0)
+        ring = std::min(ring, radius);
     }
+    for (size_t i = 0; i < records.size(); ++i)
+      records[i].nearest_neighbor = distance(i) == ring;
+    for (size_t j = 0; j < ranked.size(); ++j) {
+      size_t i = ranked[j];
+      if (j < plan.finalists || records[i].nearest_neighbor ||
+          std::abs(static_cast<long double>(records[i].coarse_score) -
+                   winner.coarse_score) <=
+              static_cast<long double>(plan.near_gap) * rule.scale)
+        shortlist.push_back(i);
+    }
+    std::stable_partition(exhausted.begin(), exhausted.end(), [&](size_t i) {
+      return records[i].nearest_neighbor;
+    });
   }
   // Reserve one early slot for a probe-limited candidate, when present. A
   // coarse failure provides no ranking information, so use visit order.
@@ -86,6 +103,8 @@ std::vector<ScreeningRecord> review_shortlist(Search &search,
     require(record.probes <= record.reserved,
             "refinement probe budget exceeded");
     record.fold_seconds = fine.fold_seconds;
+    record.review_reason = fine.reason;
+    record.review_score = fine.value;
     trial.selectable = record.review_status == "reviewed";
     trial.reviewed = true;
     fine.probe_limit = plan.review.max_probes;
@@ -124,14 +143,16 @@ std::vector<ScreeningRecord> review_shortlist(Search &search,
 }
 
 PairedScore paired_score(const Search &search, size_t selected, size_t required,
-                         const ScoreRule &rule) {
+                         const ScoreRule &rule, const Ids &full_rejections) {
   PairedScore pair;
   pair.competitor_index = search.trials.size();
+  require(full_rejections.size() == search.trials.size(),
+          "full-cohort rejection ledger mismatch");
   if (selected >= search.trials.size())
     return pair;
   for (size_t i = 0; i < search.trials.size(); ++i) {
     const auto &trial = search.trials[i];
-    if (i != selected && trial.selectable &&
+    if (i != selected && full_rejections[i].empty() && trial.selectable &&
         fully_scored(trial.result, required) &&
         (!std::isfinite(pair.competitor) ||
          rule.better(trial.result.value, pair.competitor))) {
@@ -170,12 +191,15 @@ void write_screening(const fs::path &dir,
                      const std::vector<ScreeningRecord> &records) {
   write_file(dir / "screening.tsv", [&](std::ostream &f) {
     f << "alpha\tbeta\tcoarse_score\tcoarse_status\treview_status\treserved_"
-         "probes\tactual_probes\trhs\tmatvec\tfold_seconds\n";
+         "probes\tactual_probes\trhs\tmatvec\tfold_seconds\tnearest_visited_"
+         "neighbor\treview_score\tcoarse_reason\treview_reason\n";
     for (const auto &r : records)
       f << r.alpha << '\t' << r.beta << '\t' << r.coarse_score << '\t'
         << r.coarse_status << '\t' << r.review_status << '\t' << r.reserved
         << '\t' << r.probes << '\t' << r.rhs << '\t' << r.matvec << '\t'
-        << r.fold_seconds << '\n';
+        << r.fold_seconds << '\t' << r.nearest_neighbor << '\t'
+        << r.review_score << '\t' << field(r.coarse_reason) << '\t'
+        << field(r.review_reason) << '\n';
   });
 }
 
@@ -198,7 +222,8 @@ void write_paired_scores(const fs::path &dir, const Search &search,
            "logdet_se\tcompetitor_logdet_se\tshared_prefix\tpaired_logdet_"
            "se\tselected_rhs\tcompetitor_rhs\tselected_matvec\tcompetitor_"
            "matvec\tselected_slq_depth_delta_per_n\tcompetitor_slq_depth_delta_"
-           "per_n\n";
+           "per_n\tselected_menu_lambda\tcompetitor_menu_lambda\tuncertainty_"
+           "status\n";
     for (size_t j = 0; j < fold_names.size(); ++j) {
       double a = left.result.scores[j], b = right.result.scores[j];
       if (!std::isfinite(a) || !std::isfinite(b))
@@ -208,7 +233,8 @@ void write_paired_scores(const fs::path &dir, const Search &search,
           << b - a << '\t' << seed;
       auto l = fit_for(left, j), r = fit_for(right, j);
       if (!l || !r) {
-        out << "\tNA\tNA\tNA\tNA\t0\tNA\tNA\tNA\tNA\tNA\tNA\tNA\n";
+        out << "\tNA\tNA\tNA\tNA\t0\tNA\tNA\tNA\tNA\tNA\tNA\tNA" << '\t'
+            << left.lambda << '\t' << right.lambda << "\tunavailable\n";
         continue;
       }
       size_t common =
@@ -222,7 +248,11 @@ void write_paired_scores(const fs::path &dir, const Search &search,
       out << '\t' << l->probes << '\t' << r->probes << '\t' << l->logdet_se
           << '\t' << r->logdet_se << '\t' << common << '\t' << se << '\t'
           << l->rhs << '\t' << r->rhs << '\t' << l->matvec << '\t' << r->matvec
-          << '\t' << l->depth_error << '\t' << r->depth_error << '\n';
+          << '\t' << l->depth_error << '\t' << r->depth_error << '\t'
+          << left.lambda << '\t' << right.lambda << '\t'
+          << (std::isfinite(se) ? "conditional_paired_logdet"
+                                : "no_shared_probe_samples")
+          << '\n';
     }
   });
 }

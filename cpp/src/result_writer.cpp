@@ -98,14 +98,23 @@ void write_fusion_audit(const fs::path &dir, const Fusion &k, PdPolicy policy,
   if (mode == "B")
     write_file(dir / "b_calibration.tsv", [&](std::ostream &out) {
       auto &c = k.calibration;
+      double gss = 0, final_k = 0;
+      for (const auto &block : k.pd_blocks) {
+        if (block.block == "Gss")
+          gss = block.relative_norm_f;
+        if (block.block == "K")
+          final_k = block.relative_norm_f;
+      }
       out << "method\tapplied\tg_all_mean\tg_diag_mean\to_all_mean\to_diag_"
              "mean\tslope\tshift_all_entries\tafter_all_mean\tafter_diag_"
-             "mean\tpd_policy\tpd_action\n"
+             "mean\tpd_policy\tpd_action\tgss_relative_normF\tk_relative_"
+             "normF\tnegative_slope\tprojection_ge_5pct\n"
           << calibration_name(calibration) << '\t' << std::isfinite(c.s) << '\t'
           << c.g_mean << '\t' << c.g_diag << '\t' << c.o_mean << '\t'
           << c.o_diag << '\t' << c.s << '\t' << c.t << '\t' << c.after_mean
           << '\t' << c.after_diag << '\t' << policy_name(policy) << '\t'
-          << field(k.correction) << '\n';
+          << field(k.correction) << '\t' << gss << '\t' << final_k << '\t'
+          << (c.s < 0) << '\t' << (std::max(gss, final_k) >= .05) << '\n';
     });
   write_pd(dir, k, policy);
 }
@@ -185,7 +194,8 @@ void write_search(const fs::path &dir, const Tuning &t, PdPolicy policy,
       trace << '\t' << (std::isfinite(v.lambda) ? v.lambda : options.lambda)
             << '\t' << (b_mode ? 1 - v.beta : 1 - v.alpha - v.beta) << '\t'
             << (b_mode ? (1 - v.alpha) * v.beta : v.beta) << '\t'
-            << (b_mode ? v.alpha * v.beta : v.alpha) << '\n';
+            << (b_mode ? v.alpha * v.beta : v.alpha) << '\t' << v.selectable
+            << '\t' << v.reviewed << '\n';
     }
   });
   size_t scored = 0, completed = 0, probe_failed = 0, numerical = 0,
@@ -210,7 +220,8 @@ void write_search(const fs::path &dir, const Tuning &t, PdPolicy policy,
   size_t undefined = std::count_if(trials.begin(), trials.end(), [](auto &v) {
     return v.result.outcome == "undefined_metric";
   });
-  const auto pair = paired_score(result, selected, t.scorable, t.rule);
+  const auto pair =
+      paired_score(result, selected, t.scorable, t.rule, rejected);
   if (pair.folds)
     write_paired_scores(dir, result, selected, pair, t.fold_columns,
                         options.seed);
@@ -265,7 +276,7 @@ void write_search(const fs::path &dir, const Tuning &t, PdPolicy policy,
       << (selected < count && options.varcomp == "fixed" ? options.lambda : NAN)
       << '\t' << (selected < count && alpha == 0 && beta == 1) << '\t'
       << (!count ? "not_checked" : (partial ? "partial" : "visited_only"))
-      << '\t' << scored << '\t' << numerical + probe_failed << '\t'
+      << '\t' << (t.screened ? eligible : scored) << '\t' << numerical << '\t'
       << unresolved << '\t'
       << (selected < count ? trials[selected].result.value : NAN) << '\t'
       << pair.competitor << '\t' << pair.difference << '\t'

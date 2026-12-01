@@ -317,7 +317,8 @@ FeatureFile load_features(const fs::path &dir, string layer, double cap) {
   return f;
 }
 } // namespace
-PedigreeOperator::PedigreeOperator(const Table &input) {
+PedigreeOperator::PedigreeOperator(const Table &input,
+                                   size_t parent_cache_slots) {
   const auto start = std::chrono::steady_clock::now();
   Table p = input;
   for (auto &h : p.header)
@@ -380,29 +381,35 @@ PedigreeOperator::PedigreeOperator(const Table &input) {
     diag[i] = 1;
     if (s >= 0 && m >= 0) {
       ++parent_queries;
-      if (memo.empty()) {
-        memo.resize(std::min<size_t>(n, 8192));
-        parent_cache_bytes = memo.capacity() * sizeof(Entry);
-      }
       auto [lo, hi] = std::minmax(s, m);
-      uint64_t key = (uint64_t(lo) + 0x9e3779b97f4a7c15ULL) *
-                     (uint64_t(hi) + 0xbf58476d1ce4e5b9ULL);
-      key = (key ^ (key >> 30)) * 0x94d049bb133111ebULL;
-      auto &entry = memo[(key ^ (key >> 31)) % memo.size()];
-      if (entry.first == lo && entry.second == hi)
+      Entry scratch;
+      Entry *entry = &scratch;
+      if (parent_cache_slots) {
+        if (memo.empty()) {
+          memo.resize(std::min(n, parent_cache_slots));
+          parent_cache_bytes = memo.capacity() * sizeof(Entry);
+        }
+        uint64_t key = (uint64_t(lo) + 0x9e3779b97f4a7c15ULL) *
+                       (uint64_t(hi) + 0xbf58476d1ce4e5b9ULL);
+        key = (key ^ (key >> 30)) * 0x94d049bb133111ebULL;
+        entry = &memo[(key ^ (key >> 31)) % memo.size()];
+      }
+      if (entry->first == lo && entry->second == hi)
         ++parent_hits;
       else {
-        parent_evictions += entry.first >= 0;
-        auto u = ancestors(s, sire, dam), v = ancestors(m, sire, dam);
+        parent_evictions += entry->first >= 0;
+        // The product order must also be canonical when the table is disabled
+        // or the same unordered pair has been evicted.
+        auto u = ancestors(lo, sire, dam), v = ancestors(hi, sire, dam);
         double r = 0;
         for (auto [j, w] : u) {
           auto it = v.find(j);
           if (it != v.end())
             r += w * d[j] * it->second;
         }
-        entry = {lo, hi, r};
+        *entry = {lo, hi, r};
       }
-      diag[i] += .5 * entry.kin;
+      diag[i] += .5 * entry->kin;
     }
     require(d[i] >= 0, "negative Mendelian sampling variance");
     for (auto c : child[orig])
@@ -632,7 +639,8 @@ mat FeatureFile::apply(const mat &x, size_t block, CacheIO &io,
 }
 void prepare_cache(const fs::path &pedigree, const fs::path &snp,
                    const fs::path &omics, bool fpkm, const fs::path &dir,
-                   double cap, bool two_bit, GrmMethod method) {
+                   double cap, bool two_bit, GrmMethod method,
+                   size_t parent_cache_slots) {
   require(cap > 0, "positive memory budget required");
   auto orig = std::vector<fs::path>{pedigree, snp, omics};
   std::vector<string> hashes;
@@ -646,14 +654,14 @@ void prepare_cache(const fs::path &pedigree, const fs::path &snp,
                 "pedigree metadata exceeds --memory-mb");
       });
   auto p = read_table(pedigree);
-  PedigreeOperator op(p);
+  PedigreeOperator op(p, parent_cache_slots);
   write_file(dir / "pedigree_setup.tsv", [&](std::ostream &f) {
     f << "individuals\tpair_queries\tdistinct_pairs\tcache_"
-         "hits\tcomputed\tevictions\tcache_bytes\tseconds\n"
+         "hits\tcomputed\tevictions\tcache_bytes\tseconds\trequested_slots\n"
       << op.ids.size() << '\t' << op.parent_queries << '\t' << op.distinct_pairs
       << '\t' << op.parent_hits << '\t' << op.parent_queries - op.parent_hits
       << '\t' << op.parent_evictions << '\t' << op.parent_cache_bytes << '\t'
-      << op.setup_seconds << '\n';
+      << op.setup_seconds << '\t' << parent_cache_slots << '\n';
   });
   write_file(dir / "ped.tsv", [&](auto &f) {
     f << "ID\tSire\tDam\n";

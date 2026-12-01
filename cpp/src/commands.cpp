@@ -94,7 +94,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
     require(format == "f64" || format == "2bit", "invalid --snp-format");
     prepare_cache(opt.get("ped"), opt.get("snp"), opt.get("omics"),
                   type == "fpkm", dir, cap, format == "2bit",
-                  grm_method(opt.get("grm-method", "legacy-aghmatrix")));
+                  grm_method(opt.get("grm-method", "legacy-aghmatrix")),
+                  size_t(integer(opt.get("parent-cache-slots", "8192"), 0)));
     tm.mark("prepare");
     return;
   }

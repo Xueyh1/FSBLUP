@@ -133,4 +133,28 @@ PdPolicy read_policy(const Options &opt) {
   throw std::runtime_error("unknown --pd-policy: " + value +
                            " (expected strict or nearPD)");
 }
+std::optional<Screening> screening_options(const Options &opt,
+                                           const FitOptions &opts, bool menu) {
+  std::optional<Screening> screen;
+  if (opt.has("refine-probes")) {
+    require(
+        !menu && opts.trace == "hutchinson" && !opt.has("retry-probes"),
+        "shortlist review requires stochastic search without --retry-probes");
+    FitOptions review = opts;
+    review.probes = review.max_probes = integer(opt.get("refine-probes"), 2);
+    require(review.probes > opts.probes,
+            "--refine-probes must exceed --probes");
+    review.mc_tol = number(opt.get("refine-mc-tol", opt.get("mc-tol", ".025")));
+    require(review.mc_tol > 0 && review.mc_tol <= opts.mc_tol,
+            "--refine-mc-tol must be positive and at most --mc-tol");
+    review.record_logdet_samples = true;
+    // The shortlist is serial. Retain the same evaluator and memory cap.
+    double gap = number(opt.get("refine-gap", "0.01"));
+    require(gap >= 0, "--refine-gap must be nonnegative");
+    screen =
+        Screening{size_t(integer(opt.get("refine-top", "3"), 1)),
+                  size_t(integer(opt.get("refine-budget"), 1)), gap, review};
+  }
+  return screen;
+}
 } // namespace fsb
