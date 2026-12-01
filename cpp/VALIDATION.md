@@ -1,5 +1,13 @@
 # 数值与发布验收记录
 
+## 0.4.7 全群重拟合、权重搜索和多性状算子
+
+本轮从远端 `cpp` 的 `19425fed5b7e069e181cfd3b49436c3ba983adb5` 和干净工作树开始。Slurm 36059 从新目录编译基线，原有 32 个 CTest 全部通过。首次作业 36058 在配置阶段遇到归档相对路径错误，修正后重新构建。[环境和原始日志](validation/v047/baseline)
+
+在 192 个体、96 个参考的小型反例上，两个探针种子、两档 CV 预算和两种存储路径重现了 fold_seed=91 的 8 次全群失败。保持原精度，以同一种子扩大初始探针前缀后 8 次均成功。原始失败、实际计算量、有限网格的选择、方差、似然及逐 ID 对照均可追溯。[终拟合专项报告](validation/v047/deployment/README.md)
+
+发布源码快照为 `eff8bba`。采用该快照编译的 Linux x86_64 包已在无 R 的 UBI 9 Minimal 上完成官方 C 模式 nearPD 拟合。独立重建使用 Matrix 1.7-0 和 rrBLUP 4.6.3。1407 个体的修正核最大逐元素差为 5.98×10⁻¹⁴，相对 Frobenius 差为 5.23×10⁻¹⁴。178 个参考与 20 个候选的 u、yhat 最大绝对差分别为 4.33×10⁻⁶、4.14×10⁻⁶，相同 λ 的独立 GLS 最大差为 5.46×10⁻¹¹。这些误差的基准是独立实现。投影本身相对加过 jitter 的输入改变 8.55089%。[官方示例逐项误差](validation/v047/package/official.json) · [干净环境执行日志](validation/v047/package/smoke.log) · [协方差修正与候选名单敏感性](validation/v047/covariance/README.md)
+
 ## 0.4.6 数值、兼容性与调试
 
 本轮起点是远端 cpp 与本地共同的 `8a66d1cbd2e2d824301e24cbb4cbd9538e200f23`，开始时工作树干净。首先在全新目录重新编译基线，通过原 30 项 Release CTest，另行调用 hidden_peak.py、prospective.py、parent_pairs.py。最终构建包含 32 个 CTest。公开示例包和 15 万模拟面板作为固定输入复用，拟合、计时与候选排序均由本轮进程生成。[模块与提交](validation/v046/architecture.md) · [环境及指纹](validation/v046/environment.txt) · [基线 CTest](validation/v046/baseline-ctest.log) · [最终 Release CTest](validation/v046/final-ctest.log)
