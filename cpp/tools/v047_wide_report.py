@@ -66,7 +66,8 @@ def finished(arm, n, nref):
             sum(int(v["probes"]) for v in audit[:-1]), sum(int(v["rhs"]) for v in audit),
             sum(int(v["matvec"]) for v in audit), model["Vu"], model["Ve"],
             max(float(v["max_true_residual_over_tolerance"]) for v in audit),
-            digest(fit/"predictions.tsv")]
+            digest(fit/"predictions.tsv"),t.get("approved_scoring_points",t["candidates_scored"]),
+            first(fit/"cache_usage.tsv")["feature_bytes"]]
     return p, cost
 
 
@@ -121,7 +122,7 @@ def main():
     table(a.out/"status.tsv",["job","host","affinity","arm","state","exit"],status)
     table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
-          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256"],costs)
+          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes"],costs)
     table(a.out/"stages.tsv", ["job","arm","source","stage","field","value"], stages)
     common = {r[0] for r in comparison if r[1:3] == ["uniform", "optimized"]}
     # Only complete matched three-arm replicates enter this summary.
@@ -131,7 +132,8 @@ def main():
         selected = [row for row in costs if row[0] in triplets and row[3] == name]
         for column, metric in ((4,"wall_s"),(5,"user_s"),(6,"system_s"),
                                (7,"peak_rss_kib"),(13,"cv_complete"),
-                               (14,"cv_probes"),(15,"rhs"),(16,"matvec")):
+                               (14,"cv_probes"),(15,"rhs"),(16,"matvec"),(21,"eligible"),
+                               (22,"logical_feature_bytes")):
             values = [float(row[column]) for row in selected]
             if values:
                 med = statistics.median(values)
