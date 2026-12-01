@@ -1,0 +1,2 @@
+attempt	pair	arm	exit	wall_s	cv_budget	disk_read_bytes	disk_write_bytes	cv_probes_used	rss	blas_threads	domain	visited	complete	eligible	alpha	beta	rmse	feature_B	verified_B	attempts	rhs	matvec	probes	compare_s	max_residual
+attempt-34010-0	0	uniform	0	7664.830129201997	240	0	11030528	184	47993184	8	complete	15	8	8	0.5	0.25	1.5093436712342803	27493800000	1901519503	23	238	14640	192	0.0036312920000000004	0.9995034201201538

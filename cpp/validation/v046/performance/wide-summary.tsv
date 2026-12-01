@@ -1,0 +1,2 @@
+attempt	arm	exit	repetitions	wall_s	wall_s_MAD	rss	rss_MAD	cv_budget	cv_budget_MAD	cv_probes_used	cv_probes_used_MAD	rhs	rhs_MAD	matvec	matvec_MAD	feature_B	feature_B_MAD	disk_read_bytes	disk_read_bytes_MAD	disk_write_bytes	disk_write_bytes_MAD	compare_s	compare_s_MAD	max_residual	max_residual_MAD	eligible	eligible_MAD
+attempt-34010-0	uniform	0	1	7664.830129201997	0.0	47993184.0	0.0	240.0	0.0	184.0	0.0	238.0	0.0	14640.0	0.0	27493800000.0	0.0	0.0	0.0	11030528.0	0.0	0.0036312920000000004	0.0	0.9995034201201538	0.0	8.0	0.0
