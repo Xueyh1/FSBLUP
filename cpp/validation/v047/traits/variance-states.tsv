@@ -1,0 +1,257 @@
+case	estimator	trace	preconditioner	mode	trait	ntrain	status	Vu	Ve	lik	probes	matvec	rhs
+bounded	ai-reml	exact	jacobi	independent	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	85	4
+bounded	ai-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+bounded	ai-reml	exact	jacobi	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+bounded	ai-reml	exact	jacobi	independent	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	69	4
+bounded	ai-reml	exact	jacobi	group	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	85	4
+bounded	ai-reml	exact	jacobi	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+bounded	ai-reml	exact	jacobi	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+bounded	ai-reml	exact	jacobi	group	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	69	4
+bounded	ai-reml	exact	nystrom	independent	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	71	4
+bounded	ai-reml	exact	nystrom	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	22	4
+bounded	ai-reml	exact	nystrom	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	22	4
+bounded	ai-reml	exact	nystrom	independent	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	67	4
+bounded	ai-reml	exact	nystrom	group	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	65	4
+bounded	ai-reml	exact	nystrom	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+bounded	ai-reml	exact	nystrom	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+bounded	ai-reml	exact	nystrom	group	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	61	4
+bounded	ai-reml	hutchinson	jacobi	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	7970	330
+bounded	ai-reml	hutchinson	jacobi	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	2025	110
+bounded	ai-reml	hutchinson	jacobi	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2039	110
+bounded	ai-reml	hutchinson	jacobi	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	6757	330
+bounded	ai-reml	hutchinson	jacobi	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	jacobi	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	jacobi	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	jacobi	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	nystrom	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	6360	330
+bounded	ai-reml	hutchinson	nystrom	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1686	110
+bounded	ai-reml	hutchinson	nystrom	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1682	110
+bounded	ai-reml	hutchinson	nystrom	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	6034	330
+bounded	ai-reml	hutchinson	nystrom	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	nystrom	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	nystrom	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	ai-reml	hutchinson	nystrom	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+bounded	em-reml	exact	jacobi	independent	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	85	4
+bounded	em-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+bounded	em-reml	exact	jacobi	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+bounded	em-reml	exact	jacobi	independent	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	69	4
+bounded	em-reml	exact	jacobi	group	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	85	4
+bounded	em-reml	exact	jacobi	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+bounded	em-reml	exact	jacobi	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+bounded	em-reml	exact	jacobi	group	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	69	4
+bounded	em-reml	exact	nystrom	independent	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	71	4
+bounded	em-reml	exact	nystrom	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	22	4
+bounded	em-reml	exact	nystrom	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	22	4
+bounded	em-reml	exact	nystrom	independent	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	67	4
+bounded	em-reml	exact	nystrom	group	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	65	4
+bounded	em-reml	exact	nystrom	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+bounded	em-reml	exact	nystrom	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+bounded	em-reml	exact	nystrom	group	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	61	4
+bounded	em-reml	hutchinson	jacobi	independent	0	16	stochastic REML iteration-limit	nan	nan	nan	32	130755	7236
+bounded	em-reml	hutchinson	jacobi	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1992	108
+bounded	em-reml	hutchinson	jacobi	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2005	108
+bounded	em-reml	hutchinson	jacobi	independent	3	16	stochastic REML iteration-limit	nan	nan	nan	32	104445	7236
+bounded	em-reml	hutchinson	jacobi	group-error	0	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	jacobi	group-error	1	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	jacobi	group-error	2	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	jacobi	group-error	3	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	nystrom	independent	0	16	stochastic REML iteration-limit	nan	nan	nan	32	94807	7236
+bounded	em-reml	hutchinson	nystrom	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1660	108
+bounded	em-reml	hutchinson	nystrom	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1656	108
+bounded	em-reml	hutchinson	nystrom	independent	3	16	stochastic REML iteration-limit	nan	nan	nan	32	88892	7236
+bounded	em-reml	hutchinson	nystrom	group-error	0	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	nystrom	group-error	1	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	nystrom	group-error	2	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+bounded	em-reml	hutchinson	nystrom	group-error	3	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+paired	ai-reml	exact	jacobi	independent	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+paired	ai-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+paired	ai-reml	exact	jacobi	independent	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	16	4
+paired	ai-reml	exact	jacobi	independent	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	16	4
+paired	ai-reml	exact	jacobi	group	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+paired	ai-reml	exact	jacobi	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+paired	ai-reml	exact	jacobi	group	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	16	4
+paired	ai-reml	exact	jacobi	group	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	16	4
+paired	ai-reml	exact	nystrom	independent	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	22	4
+paired	ai-reml	exact	nystrom	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	22	4
+paired	ai-reml	exact	nystrom	independent	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	22	4
+paired	ai-reml	exact	nystrom	independent	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	22	4
+paired	ai-reml	exact	nystrom	group	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+paired	ai-reml	exact	nystrom	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+paired	ai-reml	exact	nystrom	group	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	16	4
+paired	ai-reml	exact	nystrom	group	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	16	4
+paired	ai-reml	hutchinson	jacobi	independent	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2039	110
+paired	ai-reml	hutchinson	jacobi	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	2025	110
+paired	ai-reml	hutchinson	jacobi	independent	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	2039	110
+paired	ai-reml	hutchinson	jacobi	independent	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	2025	110
+paired	ai-reml	hutchinson	jacobi	group	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2039	110
+paired	ai-reml	hutchinson	jacobi	group	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	2025	110
+paired	ai-reml	hutchinson	jacobi	group	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	2039	110
+paired	ai-reml	hutchinson	jacobi	group	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	2025	110
+paired	ai-reml	hutchinson	nystrom	independent	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1682	110
+paired	ai-reml	hutchinson	nystrom	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1686	110
+paired	ai-reml	hutchinson	nystrom	independent	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	1682	110
+paired	ai-reml	hutchinson	nystrom	independent	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	1686	110
+paired	ai-reml	hutchinson	nystrom	group	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1676	110
+paired	ai-reml	hutchinson	nystrom	group	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1680	110
+paired	ai-reml	hutchinson	nystrom	group	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	1676	110
+paired	ai-reml	hutchinson	nystrom	group	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	1680	110
+paired	em-reml	exact	jacobi	independent	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+paired	em-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+paired	em-reml	exact	jacobi	independent	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	16	4
+paired	em-reml	exact	jacobi	independent	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	16	4
+paired	em-reml	exact	jacobi	group	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+paired	em-reml	exact	jacobi	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+paired	em-reml	exact	jacobi	group	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	16	4
+paired	em-reml	exact	jacobi	group	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	16	4
+paired	em-reml	exact	nystrom	independent	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	22	4
+paired	em-reml	exact	nystrom	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	22	4
+paired	em-reml	exact	nystrom	independent	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	22	4
+paired	em-reml	exact	nystrom	independent	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	22	4
+paired	em-reml	exact	nystrom	group	0	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+paired	em-reml	exact	nystrom	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+paired	em-reml	exact	nystrom	group	2	16	genetic-zero	0	2.5496521522360811	-12.583720103355127	0	16	4
+paired	em-reml	exact	nystrom	group	3	16	genetic-zero	0	2.2445874974051194	-11.755391449798651	0	16	4
+paired	em-reml	hutchinson	jacobi	independent	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2005	108
+paired	em-reml	hutchinson	jacobi	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1992	108
+paired	em-reml	hutchinson	jacobi	independent	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	2005	108
+paired	em-reml	hutchinson	jacobi	independent	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	1992	108
+paired	em-reml	hutchinson	jacobi	group	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2005	108
+paired	em-reml	hutchinson	jacobi	group	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1992	108
+paired	em-reml	hutchinson	jacobi	group	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	2005	108
+paired	em-reml	hutchinson	jacobi	group	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	1992	108
+paired	em-reml	hutchinson	nystrom	independent	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1656	108
+paired	em-reml	hutchinson	nystrom	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1660	108
+paired	em-reml	hutchinson	nystrom	independent	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	1656	108
+paired	em-reml	hutchinson	nystrom	independent	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	1660	108
+paired	em-reml	hutchinson	nystrom	group	0	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1650	108
+paired	em-reml	hutchinson	nystrom	group	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1654	108
+paired	em-reml	hutchinson	nystrom	group	2	16	genetic-zero	0	2.549652152236078	-12.58372010335512	32	1650	108
+paired	em-reml	hutchinson	nystrom	group	3	16	genetic-zero	0	2.244587497405119	-11.755391449798648	32	1654	108
+interior	ai-reml	exact	jacobi	independent	0	16	interior	1	0.5	-9.0918411352327233	0	85	4
+interior	ai-reml	exact	jacobi	independent	1	16	interior	1	0.5	-9.0967097455897985	0	85	4
+interior	ai-reml	exact	jacobi	independent	2	16	interior	1	0.5	-9.0918411352327251	0	85	4
+interior	ai-reml	exact	jacobi	independent	3	16	interior	1	0.5	-9.0967097455897914	0	85	4
+interior	ai-reml	exact	jacobi	group	0	16	interior	1	0.5	-9.0918411352327233	0	85	4
+interior	ai-reml	exact	jacobi	group	1	16	interior	1	0.5	-9.0967097455897985	0	85	4
+interior	ai-reml	exact	jacobi	group	2	16	interior	1	0.5	-9.0918411352327251	0	85	4
+interior	ai-reml	exact	jacobi	group	3	16	interior	1	0.5	-9.0967097455897914	0	85	4
+interior	ai-reml	exact	nystrom	independent	0	16	interior	1	0.5	-9.0918411352327233	0	71	4
+interior	ai-reml	exact	nystrom	independent	1	16	interior	1	0.5	-9.0967097455897985	0	71	4
+interior	ai-reml	exact	nystrom	independent	2	16	interior	1	0.5	-9.0918411352327251	0	71	4
+interior	ai-reml	exact	nystrom	independent	3	16	interior	1	0.5	-9.0967097455897914	0	71	4
+interior	ai-reml	exact	nystrom	group	0	16	interior	1	0.5	-9.0918411352327233	0	65	4
+interior	ai-reml	exact	nystrom	group	1	16	interior	1	0.5	-9.0967097455897985	0	65	4
+interior	ai-reml	exact	nystrom	group	2	16	interior	1	0.5	-9.0918411352327251	0	65	4
+interior	ai-reml	exact	nystrom	group	3	16	interior	1	0.5	-9.0967097455897914	0	65	4
+interior	ai-reml	hutchinson	jacobi	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2600	30
+interior	ai-reml	hutchinson	jacobi	independent	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2601	30
+interior	ai-reml	hutchinson	jacobi	independent	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2600	30
+interior	ai-reml	hutchinson	jacobi	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2601	30
+interior	ai-reml	hutchinson	jacobi	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	jacobi	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	jacobi	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	jacobi	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	nystrom	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2458	30
+interior	ai-reml	hutchinson	nystrom	independent	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2458	30
+interior	ai-reml	hutchinson	nystrom	independent	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2458	30
+interior	ai-reml	hutchinson	nystrom	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	2458	30
+interior	ai-reml	hutchinson	nystrom	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	nystrom	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	nystrom	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	ai-reml	hutchinson	nystrom	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+interior	em-reml	exact	jacobi	independent	0	16	interior	1	0.5	-9.0918411352327233	0	85	4
+interior	em-reml	exact	jacobi	independent	1	16	interior	1	0.5	-9.0967097455897985	0	85	4
+interior	em-reml	exact	jacobi	independent	2	16	interior	1	0.5	-9.0918411352327251	0	85	4
+interior	em-reml	exact	jacobi	independent	3	16	interior	1	0.5	-9.0967097455897914	0	85	4
+interior	em-reml	exact	jacobi	group	0	16	interior	1	0.5	-9.0918411352327233	0	85	4
+interior	em-reml	exact	jacobi	group	1	16	interior	1	0.5	-9.0967097455897985	0	85	4
+interior	em-reml	exact	jacobi	group	2	16	interior	1	0.5	-9.0918411352327251	0	85	4
+interior	em-reml	exact	jacobi	group	3	16	interior	1	0.5	-9.0967097455897914	0	85	4
+interior	em-reml	exact	nystrom	independent	0	16	interior	1	0.5	-9.0918411352327233	0	71	4
+interior	em-reml	exact	nystrom	independent	1	16	interior	1	0.5	-9.0967097455897985	0	71	4
+interior	em-reml	exact	nystrom	independent	2	16	interior	1	0.5	-9.0918411352327251	0	71	4
+interior	em-reml	exact	nystrom	independent	3	16	interior	1	0.5	-9.0967097455897914	0	71	4
+interior	em-reml	exact	nystrom	group	0	16	interior	1	0.5	-9.0918411352327233	0	65	4
+interior	em-reml	exact	nystrom	group	1	16	interior	1	0.5	-9.0967097455897985	0	65	4
+interior	em-reml	exact	nystrom	group	2	16	interior	1	0.5	-9.0918411352327251	0	65	4
+interior	em-reml	exact	nystrom	group	3	16	interior	1	0.5	-9.0967097455897914	0	65	4
+interior	em-reml	hutchinson	jacobi	independent	0	16	stochastic REML iteration-limit	nan	nan	nan	32	15205	804
+interior	em-reml	hutchinson	jacobi	independent	1	16	stochastic REML iteration-limit	nan	nan	nan	32	15166	804
+interior	em-reml	hutchinson	jacobi	independent	2	16	stochastic REML iteration-limit	nan	nan	nan	32	15205	804
+interior	em-reml	hutchinson	jacobi	independent	3	16	stochastic REML iteration-limit	nan	nan	nan	32	15166	804
+interior	em-reml	hutchinson	jacobi	group-error	0	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	jacobi	group-error	1	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	jacobi	group-error	2	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	jacobi	group-error	3	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	nystrom	independent	0	16	stochastic REML iteration-limit	nan	nan	nan	32	11191	804
+interior	em-reml	hutchinson	nystrom	independent	1	16	stochastic REML iteration-limit	nan	nan	nan	32	11191	804
+interior	em-reml	hutchinson	nystrom	independent	2	16	stochastic REML iteration-limit	nan	nan	nan	32	11191	804
+interior	em-reml	hutchinson	nystrom	independent	3	16	stochastic REML iteration-limit	nan	nan	nan	32	11191	804
+interior	em-reml	hutchinson	nystrom	group-error	0	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	nystrom	group-error	1	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	nystrom	group-error	2	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+interior	em-reml	hutchinson	nystrom	group-error	3	16	stochastic REML iteration-limit	nan	nan	nan	0	0	0
+positive-face	ai-reml	exact	jacobi	independent	0	16	residual-zero	0.38058144940037814	0	0.30903437536202105	0	85	4
+positive-face	ai-reml	exact	jacobi	independent	1	16	residual-zero	1.5945043135158639	0	-9.0882029155650947	0	85	4
+positive-face	ai-reml	exact	jacobi	independent	2	16	residual-zero	3.4252330446034027	0	-13.972925377323403	0	85	4
+positive-face	ai-reml	exact	jacobi	independent	3	16	residual-zero	6.3780172540634572	0	-18.099116262844383	0	85	4
+positive-face	ai-reml	exact	jacobi	group	0	16	residual-zero	0.38058144940037814	0	0.30903437536202105	0	85	4
+positive-face	ai-reml	exact	jacobi	group	1	16	residual-zero	1.5945043135158639	0	-9.0882029155650947	0	85	4
+positive-face	ai-reml	exact	jacobi	group	2	16	residual-zero	3.4252330446034027	0	-13.972925377323403	0	85	4
+positive-face	ai-reml	exact	jacobi	group	3	16	residual-zero	6.3780172540634572	0	-18.099116262844383	0	85	4
+positive-face	ai-reml	exact	nystrom	independent	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	28	1
+positive-face	ai-reml	exact	nystrom	independent	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	44	1
+positive-face	ai-reml	exact	nystrom	independent	2	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	111	1
+positive-face	ai-reml	exact	nystrom	independent	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	32	1
+positive-face	ai-reml	exact	nystrom	group-error	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	exact	nystrom	group-error	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	exact	nystrom	group-error	2	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	exact	nystrom	group-error	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	hutchinson	jacobi	independent	0	16	residual-zero	0.38058144940037808	0	0.30903437536202638	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	independent	1	16	residual-zero	1.594504313515865	0	-9.0882029155650983	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	independent	2	16	residual-zero	3.4252330446034023	0	-13.972925377323397	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	independent	3	16	residual-zero	6.3780172540634581	0	-18.099116262844383	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	group	0	16	residual-zero	0.38058144940037808	0	0.30903437536202638	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	group	1	16	residual-zero	1.594504313515865	0	-9.0882029155650983	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	group	2	16	residual-zero	3.4252330446034023	0	-13.972925377323397	32	779	14
+positive-face	ai-reml	hutchinson	jacobi	group	3	16	residual-zero	6.3780172540634581	0	-18.099116262844383	32	779	14
+positive-face	ai-reml	hutchinson	nystrom	independent	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	32	623	7
+positive-face	ai-reml	hutchinson	nystrom	independent	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	32	619	7
+positive-face	ai-reml	hutchinson	nystrom	independent	2	16	PCG iteration-limit rhs=X0 true_residual=0.000001	nan	nan	nan	32	2618	7
+positive-face	ai-reml	hutchinson	nystrom	independent	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	32	628	7
+positive-face	ai-reml	hutchinson	nystrom	group-error	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	hutchinson	nystrom	group-error	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	hutchinson	nystrom	group-error	2	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	ai-reml	hutchinson	nystrom	group-error	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	exact	jacobi	independent	0	16	residual-zero	0.38058144940037814	0	0.30903437536202105	0	85	4
+positive-face	em-reml	exact	jacobi	independent	1	16	residual-zero	1.5945043135158639	0	-9.0882029155650947	0	85	4
+positive-face	em-reml	exact	jacobi	independent	2	16	residual-zero	3.4252330446034027	0	-13.972925377323403	0	85	4
+positive-face	em-reml	exact	jacobi	independent	3	16	residual-zero	6.3780172540634572	0	-18.099116262844383	0	85	4
+positive-face	em-reml	exact	jacobi	group	0	16	residual-zero	0.38058144940037814	0	0.30903437536202105	0	85	4
+positive-face	em-reml	exact	jacobi	group	1	16	residual-zero	1.5945043135158639	0	-9.0882029155650947	0	85	4
+positive-face	em-reml	exact	jacobi	group	2	16	residual-zero	3.4252330446034027	0	-13.972925377323403	0	85	4
+positive-face	em-reml	exact	jacobi	group	3	16	residual-zero	6.3780172540634572	0	-18.099116262844383	0	85	4
+positive-face	em-reml	exact	nystrom	independent	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	28	1
+positive-face	em-reml	exact	nystrom	independent	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	44	1
+positive-face	em-reml	exact	nystrom	independent	2	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	111	1
+positive-face	em-reml	exact	nystrom	independent	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	32	1
+positive-face	em-reml	exact	nystrom	group-error	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	exact	nystrom	group-error	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	exact	nystrom	group-error	2	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	exact	nystrom	group-error	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	hutchinson	jacobi	independent	0	16	residual-zero	0.38058144940037808	0	0.30903437536202638	32	743	12
+positive-face	em-reml	hutchinson	jacobi	independent	1	16	residual-zero	1.594504313515865	0	-9.0882029155650983	32	743	12
+positive-face	em-reml	hutchinson	jacobi	independent	2	16	residual-zero	3.4252330446034023	0	-13.972925377323397	32	743	12
+positive-face	em-reml	hutchinson	jacobi	independent	3	16	residual-zero	6.3780172540634581	0	-18.099116262844383	32	743	12
+positive-face	em-reml	hutchinson	jacobi	group	0	16	residual-zero	0.38058144940037808	0	0.30903437536202638	32	743	12
+positive-face	em-reml	hutchinson	jacobi	group	1	16	residual-zero	1.594504313515865	0	-9.0882029155650983	32	743	12
+positive-face	em-reml	hutchinson	jacobi	group	2	16	residual-zero	3.4252330446034023	0	-13.972925377323397	32	743	12
+positive-face	em-reml	hutchinson	jacobi	group	3	16	residual-zero	6.3780172540634581	0	-18.099116262844383	32	743	12
+positive-face	em-reml	hutchinson	nystrom	independent	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	32	597	5
+positive-face	em-reml	hutchinson	nystrom	independent	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	32	593	5
+positive-face	em-reml	hutchinson	nystrom	independent	2	16	PCG iteration-limit rhs=X0 true_residual=0.000001	nan	nan	nan	32	2592	5
+positive-face	em-reml	hutchinson	nystrom	independent	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	32	602	5
+positive-face	em-reml	hutchinson	nystrom	group-error	0	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	hutchinson	nystrom	group-error	1	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	hutchinson	nystrom	group-error	2	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
+positive-face	em-reml	hutchinson	nystrom	group-error	3	16	PCG nonpositive curvature rhs=X0	nan	nan	nan	0	0	0
