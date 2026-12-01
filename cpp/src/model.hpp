@@ -14,8 +14,9 @@ struct FitOptions {
   int rank = 16, trace_rank = 0, record_every = 10;
   int max_pcg = 2000, max_reml = 200, log_every = 10, max_backtracks = 54;
   size_t probes = 16, max_probes = 256, slq_depth = 12, batch = 8,
-         slq_batch = 1;
+         slq_batch = 1, design_panel = 1;
   bool score_yhat = false;
+  bool record_logdet_samples = false, likelihood_screen = false;
   bool compare_interiors = true;
   bool full_reorth = true, probe_lanczos = false, trace_rhs = false;
   double memory_mb = 8192;
@@ -49,6 +50,8 @@ struct FitAudit {
   double trace_identity_error = 0, logdet_se = 0, trace_se_g = 0,
          trace_se_e = 0, paired_se = 0, depth_error = 0, logratio_se = 0;
   std::vector<Iteration> steps;
+  std::string stage;
+  arma::vec logdet_samples;
 };
 // The training operator and cross operator close over one immutable set of
 // training IDs.

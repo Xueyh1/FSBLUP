@@ -152,6 +152,7 @@ struct Evaluation {
   std::vector<double> scores;
   std::vector<int> fold_state; // 0 unattempted, 1 failed, 2 completed
   std::vector<FitAudit> fits;
+  std::vector<size_t> final_fit_indices;
   size_t probe_limit = 0, retry_spent = 0, retry_used = 0, discarded_probes = 0,
          kept_probes = 0;
   size_t fold_attempts = 0, successful_fold_fits = 0;
@@ -176,6 +177,7 @@ struct Trial {
   double alpha, beta;
   Evaluation result;
   double lambda = NAN;
+  bool selectable = true, reviewed = false;
 };
 struct Search {
   std::vector<Trial> trials;

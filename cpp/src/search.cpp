@@ -163,6 +163,7 @@ void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
   e.scores.resize(folds.size(), NAN);
   require(!folds.empty(), "no validation folds");
   e.fold_state.resize(folds.size());
+  e.final_fit_indices.resize(folds.size(), size_t(-1));
   long double sum = 0;
   size_t count = 0;
   for (size_t j = 0; j < folds.size(); ++j) {
@@ -171,6 +172,7 @@ void assess_folds(Evaluation &e, const std::vector<Fold> &folds,
       continue;
     e.fold_state[j] = 1;
     ++e.fold_attempts;
+    e.final_fit_indices[j] = e.fits.size();
     auto &audit = e.fits.emplace_back();
     audit.context = "alpha=" + std::to_string(a) +
                     " beta=" + std::to_string(b) +

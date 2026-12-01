@@ -147,14 +147,24 @@ struct System {
     throw std::runtime_error("invalid PCG iteration limit");
   }
 };
+mat solve_panel(System &, const mat &, const string &rhs);
 struct Projection {
   System &sys;
   const mat &x;
   mat w, lower;
   Projection(System &s, const mat &design)
       : sys(s), x(design), w(x.n_rows, x.n_cols) {
-    for (size_t j = 0; j < x.n_cols; ++j)
-      w.col(j) = sys.solve_one(x.col(j), "X" + std::to_string(j));
+    const size_t width = sys.opt.design_panel;
+    for (size_t j = 0; j < x.n_cols; j += width) {
+      size_t cols = std::min(width, size_t(x.n_cols) - j);
+      if (cols > 1 && sys.g > 0 && sys.opt.solver == "pcg" &&
+          !sys.opt.trace_rhs)
+        w.cols(j, j + cols - 1) =
+            solve_panel(sys, x.cols(j, j + cols - 1), "design panel");
+      else
+        for (size_t k = j; k < j + cols; ++k)
+          w.col(k) = sys.solve_one(x.col(k), "X" + std::to_string(k));
+    }
     mat c = x.t() * w;
     c = .5 * c + .5 * c.t();
     require(arma::rcond(c) > 1e-14 && arma::chol(lower, c, "lower"),

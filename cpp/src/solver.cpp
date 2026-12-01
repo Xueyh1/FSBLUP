@@ -1,6 +1,79 @@
 #include "design.hpp"
+#include "linear.hpp"
 #include <cmath>
 namespace fsb {
+// Independent PCG recurrences; one operator application decodes a feature
+// block for every currently active probe. Always verify the final true
+// residual.
+mat solve_panel(System &s, const mat &b, const string &rhs) {
+  size_t n = b.n_rows, m = b.n_cols;
+  s.audit.rhs += m;
+  mat x(n, m, arma::fill::zeros), r = b, z = r;
+  z = s.precondition(r);
+  mat p = z;
+  arma::rowvec rho = arma::sum(r % z);
+  uvec active = arma::regspace<uvec>(0, m - 1);
+  vec tolerances(m);
+  if (rhs == "probe")
+    tolerances.fill(s.opt.atol + s.opt.rtol * std::sqrt(double(n)));
+  else {
+    std::vector<arma::uword> columns;
+    for (size_t j = 0; j < m; ++j) {
+      double magnitude = arma::norm(b.col(j));
+      require(std::isfinite(magnitude), "nonfinite " + rhs);
+      tolerances[j] = s.opt.atol + s.opt.rtol * magnitude;
+      if (magnitude > 0)
+        columns.push_back(j);
+      else
+        ++s.audit.zero_rhs;
+    }
+    active = uvec(columns);
+    if (active.empty())
+      return x;
+  }
+  for (int it = 1; it <= s.opt.max_pcg; ++it) {
+    mat ap = s.g * s.k.apply(p.cols(active)) + s.e * p.cols(active);
+    s.audit.matvec += active.n_elem;
+    std::vector<arma::uword> next;
+    for (size_t j = 0; j < active.n_elem; ++j) {
+      auto c = active[j];
+      double tol = tolerances[c];
+      double den = arma::dot(p.col(c), ap.col(j));
+      require(den > 0 && std::isfinite(den) && rho[c] > 0,
+              rhs + " PCG nonpositive curvature");
+      double step = rho[c] / den;
+      x.col(c) += step * p.col(c);
+      r.col(c) -= step * ap.col(j);
+      if (arma::norm(r.col(c)) <= tol ||
+          (rhs != "probe" && it == s.opt.max_pcg)) {
+        vec real = b.col(c) - s.apply(x.col(c));
+        double err = arma::norm(real);
+        if (err <= tol) {
+          s.audit.residual_ratio = std::max(s.audit.residual_ratio, err / tol);
+          s.audit.max_iterations = std::max(s.audit.max_iterations, size_t(it));
+          continue;
+        }
+        if (rhs != "probe")
+          ++s.audit.residual_restarts;
+        r.col(c) = real;
+        z.col(c) = s.precondition(real);
+        p.col(c) = z.col(c);
+        rho[c] = arma::dot(real, z.col(c));
+      } else {
+        z.col(c) = s.precondition(r.col(c));
+        double nr = arma::dot(r.col(c), z.col(c));
+        p.col(c) = z.col(c) + (nr / rho[c]) * p.col(c);
+        rho[c] = nr;
+      }
+      next.push_back(c);
+    }
+    if (next.empty())
+      return x;
+    active = uvec(next);
+  }
+  throw std::runtime_error(rhs + " PCG iteration-limit");
+}
+
 // Apply the p QR reflectors to K and y.  Once the leading coordinate of a
 // reflector has been eliminated, only the trailing covariance block is used.
 void residual_spectrum(const mat &kernel, const mat &design,

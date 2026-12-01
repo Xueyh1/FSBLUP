@@ -31,6 +31,7 @@ struct Options {
                         "cache-backend",
                         "cache-storage",
                         "pcg-rank",
+                        "design-panel",
                         "pheno",
                         "id",
                         "trait",
@@ -80,6 +81,12 @@ struct Options {
                         "strict-simplex",
                         "score-policy",
                         "search-policy",
+                        "likelihood-compare",
+                        "refine-probes",
+                        "refine-budget",
+                        "refine-top",
+                        "refine-gap",
+                        "refine-mc-tol",
                         "write-k"});
       else
         require(cmd == "fuse", "unknown subcommand: " + cmd);

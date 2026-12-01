@@ -1,0 +1,13 @@
+## dev/0.4.6
+8a66d1cbd2e2d824301e24cbb4cbd9538e200f23
+8a66d1cbd2e2d824301e24cbb4cbd9538e200f23	refs/heads/cpp
+cmake version 3.31.8
+g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-15)
+clang version 22.1.8 (CentOS 22.1.8-1.el9)
+valgrind-3.27.1
+Model name:                              Intel(R) Xeon(R) Silver 4216 CPU @ 2.10GHz
+Thread(s) per core:                      2
+Socket(s):                               2
+   CPUAlloc=14 CPUEfctv=64 CPUTot=64 CPULoad=5.91
+   RealMemory=500000 AllocMem=120832 FreeMem=352285 Sockets=2 Boards=1
+dcda115251a8873012cc22d9f8c7637f94256d95337b691d6dced81810e56f18  dist/fsblup-0.4.5-linux-x86_64-glibc2.34.tar.gz

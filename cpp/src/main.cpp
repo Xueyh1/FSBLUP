@@ -2,7 +2,7 @@
 #include <csignal>
 using namespace fsb;
 namespace {
-const char *help = R"(fsblup 0.4.5
+const char *help = R"(fsblup 0.4.6
   prepare [--snp-format f64|2bit] [--grm-method legacy-aghmatrix|vanraden-observed] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out CACHE
   fit --cache CACHE --pheno TABLE --trait TRAIT [fit options] --out DIR
   build [--grm-method legacy-aghmatrix|vanraden-observed] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out DIR
@@ -24,6 +24,10 @@ const char *help = R"(fsblup 0.4.5
   Default tuning uses balanced 5-fold CV twice with seed 42. --out must be new or empty.
   --b-calibration legacy-bb000|match-moments  Calibrate O on measured Gss (mode B).
   --omics-availability as-observed|mask-validation-omics  Fold assay availability.
+  --design-panel N   Batch fixed-effect PCG right-hand sides (default 1).
+  --likelihood-compare checked|screened   Reuse intercept-only Lanczos rules before checking rival variances.
+  --refine-probes N --refine-budget N [--refine-top N --refine-gap X --refine-mc-tol X]
+       Refit a shortlist at fixed probe count within a separate CV budget.
   --weight-menu TSV   Fixed alpha,beta,lambda rows; use --varcomp fixed.
   --write-cv-predictions   Save per-ID validation predictions for menu/masked fits.
 )";
@@ -56,7 +60,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     if (string(argv[1]) == "--version") {
-      std::cout << "fsblup 0.4.5\n";
+      std::cout << "fsblup 0.4.6\n";
       return 0;
     }
     string cmd = argv[1];

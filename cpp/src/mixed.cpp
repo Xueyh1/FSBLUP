@@ -4,6 +4,8 @@ namespace fsb {
 double solver_workspace(size_t n, size_t targets, size_t p,
                         const FitOptions &o) {
   double work = 8. * n * (14 + 4. * p) + 16. * targets * p;
+  if (o.design_panel > 1)
+    work += 80. * n * std::min(p, o.design_panel);
   if (o.preconditioner == "nystrom")
     work += 48. * n * std::min(double(n), double(o.rank));
   if (o.trace == "hutchinson") {

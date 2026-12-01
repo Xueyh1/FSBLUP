@@ -1,3 +1,4 @@
+#include "likelihood.hpp"
 #include "linear.hpp"
 #include <cstdint>
 namespace fsb {
@@ -221,56 +222,6 @@ struct ProbeSet {
     return out;
   }
 };
-// Independent Jacobi CG per column; one operator application decodes a feature
-// block for every currently active probe. Always verify the final true
-// residual.
-mat solve_probes(System &s, const mat &b) {
-  size_t n = b.n_rows, m = b.n_cols;
-  s.audit.rhs += m;
-  mat x(n, m, arma::fill::zeros), r = b, z = r;
-  z = s.precondition(r);
-  mat p = z;
-  arma::rowvec rho = arma::sum(r % z);
-  uvec active = arma::regspace<uvec>(0, m - 1);
-  double tol = s.opt.atol + s.opt.rtol * std::sqrt(double(n));
-  for (int it = 1; it <= s.opt.max_pcg; ++it) {
-    mat ap = s.g * s.k.apply(p.cols(active)) + s.e * p.cols(active);
-    s.audit.matvec += active.n_elem;
-    std::vector<arma::uword> next;
-    for (size_t j = 0; j < active.n_elem; ++j) {
-      auto c = active[j];
-      double den = arma::dot(p.col(c), ap.col(j));
-      require(den > 0 && std::isfinite(den) && rho[c] > 0,
-              "probe PCG nonpositive curvature");
-      double step = rho[c] / den;
-      x.col(c) += step * p.col(c);
-      r.col(c) -= step * ap.col(j);
-      if (arma::norm(r.col(c)) <= tol) {
-        vec real = b.col(c) - s.apply(x.col(c));
-        double err = arma::norm(real);
-        if (err <= tol) {
-          s.audit.residual_ratio = std::max(s.audit.residual_ratio, err / tol);
-          s.audit.max_iterations = std::max(s.audit.max_iterations, size_t(it));
-          continue;
-        }
-        r.col(c) = real;
-        z.col(c) = s.precondition(real);
-        p.col(c) = z.col(c);
-        rho[c] = arma::dot(real, z.col(c));
-      } else {
-        z.col(c) = s.precondition(r.col(c));
-        double nr = arma::dot(r.col(c), z.col(c));
-        p.col(c) = z.col(c) + (nr / rho[c]) * p.col(c);
-        rho[c] = nr;
-      }
-      next.push_back(c);
-    }
-    if (next.empty())
-      return x;
-    active = uvec(next);
-  }
-  throw std::runtime_error("probe PCG iteration-limit");
-}
 struct State {
   vec score, lik;
   mat information, samples;
@@ -403,7 +354,7 @@ State evaluate(ProbeSet &probes, const mat &x, const vec &y, double g, double e,
       mat z(x.n_rows, width);
       for (size_t j = 0; j < width; ++j)
         z.col(j) = probes.probe(i + j);
-      mat h = solve_probes(*sys, z), kz = probes.k.apply(z);
+      mat h = solve_panel(*sys, z, "probe"), kz = probes.k.apply(z);
       audit.matvec += width;
       for (size_t j = 0; j < width; ++j) {
         // z' V^-1 D_i z minus tr(C^-1 W' D_i W) is Hutchinson on PD_i
@@ -436,8 +387,8 @@ struct FaceCheck {
 FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
                              const vec &face_lik, double scale, double km,
                              size_t count, int it, double design_logdet,
-                             double face_depth = 0,
-                             double incumbent_ratio = 0) {
+                             double face_depth = 0, double incumbent_ratio = 0,
+                             bool checked_face = false) {
   auto started = std::chrono::steady_clock::now();
   FaceCheck best;
   double df = x.n_rows - x.n_cols;
@@ -445,10 +396,13 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
     double ratio, g, e, gain, error, depth;
   };
   std::vector<Sample> samples;
-  auto sample = [&](double ratio) {
+  const bool screen = p.o.likelihood_screen && p.o.probe_lanczos &&
+                      checked_face && x.n_cols == 1 && x.n_rows > 64;
+  auto evaluate_ratio = [&](double ratio, bool verify,
+                            const char *label) -> Sample {
     double g = scale / (km + ratio), e = ratio * g;
     auto before = p.audit.matvec, rhs_before = p.audit.rhs;
-    auto state = evaluate(p, x, y, g, e, count, false, !incumbent_ratio);
+    auto state = evaluate(p, x, y, g, e, count, false, verify);
     double factor = state.ypy / df;
     require(factor > 0 && std::isfinite(factor),
             "invalid profiled stochastic scale");
@@ -456,19 +410,21 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
     e *= factor;
     vec lik = state.lik +
               .5 * (design_logdet + state.ypy - df - df * std::log(factor));
-    vec diff = lik - face_lik;
-    double gain = arma::mean(diff),
-           se = arma::stddev(diff) / std::sqrt(double(count));
-    double error = 3.5 * se + (state.depth + face_depth) * x.n_rows +
-                   64 * arma::datum::eps * (1 + std::abs(arma::mean(lik)));
+    auto diff =
+        paired_likelihood(lik, face_lik, (state.depth + face_depth) * x.n_rows);
     auto &step = p.audit.steps.emplace_back(
-        Iteration{it, 0, g, e, arma::mean(lik), NAN, NAN, 0, 0,
-                  incumbent_ratio ? "interior-challenger" : "face-challenger",
-                  count, se, state.depth});
-    step.face_gain = gain;
+        Iteration{it, 0, g, e, arma::mean(lik), NAN, NAN, 0, 0, label, count,
+                  diff.standard_error, state.depth});
+    step.face_gain = diff.gain;
     step.face_matvec = p.audit.matvec - before;
     step.comparison_rhs = p.audit.rhs - rhs_before;
-    samples.push_back({ratio, g, e, gain, error, state.depth});
+    return {ratio, g, e, diff.gain, diff.margin, state.depth};
+  };
+  auto sample = [&](double ratio) {
+    samples.push_back(evaluate_ratio(ratio, !incumbent_ratio && !screen,
+                                     screen            ? "lanczos-face-screen"
+                                     : incumbent_ratio ? "interior-challenger"
+                                                       : "face-challenger"));
   };
   for (int j = -8; j <= 8; ++j)
     sample(std::exp2(j * 1.5) * km);
@@ -534,12 +490,34 @@ FaceCheck compare_candidates(ProbeSet &p, const mat &x, const vec &y,
         samples.begin(), samples.end(),
         [](const Sample &a, const Sample &b) { return a.ratio < b.ratio; });
   }
+  if (screen) {
+    std::stable_sort(samples.begin(), samples.end(),
+                     [](const Sample &a, const Sample &b) {
+                       return a.gain + a.error > b.gain + b.error;
+                     });
+  }
+  size_t checked = 0;
   for (size_t i = 0; i < samples.size(); ++i) {
-    const auto &v = samples[i];
+    auto v = samples[i];
     if (incumbent_ratio &&
         (v.g == 0 || (i && samples[i - 1].gain >= v.gain) ||
          (i + 1 < samples.size() && samples[i + 1].gain >= v.gain)))
       continue;
+    if (screen) {
+      if (!std::isfinite(v.gain) || !std::isfinite(v.error) ||
+          v.depth > p.o.slq_tol) {
+        best.unresolved = true;
+        continue;
+      }
+      if (v.gain + v.error < 0)
+        continue;
+      if (checked == 4) {
+        best.unresolved = true;
+        break;
+      }
+      ++checked;
+      v = evaluate_ratio(v.ratio, true, "pcg-checked-face-screen");
+    }
     if (v.gain > v.error && v.depth <= p.o.slq_tol && v.gain > best.gain) {
       best.g = v.g;
       best.e = v.e;
@@ -607,6 +585,19 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
                               FitAudit &a) {
   ProbeSet probes(k, o, a);
   size_t count = o.probes, df = x.n_rows - x.n_cols;
+  auto finish = [&](Estimates estimate) {
+    if (o.record_logdet_samples && probes.rules.size() >= 2) {
+      size_t n = probes.rules.size();
+      mat controls = probes.controls(estimate.g, estimate.e, n);
+      a.logdet_samples.set_size(n);
+      for (size_t i = 0; i < n; ++i)
+        a.logdet_samples[i] =
+            probes.rules[i].second.logdet(estimate.g, estimate.e) -
+            controls(0, i);
+      a.logdet_samples -= arma::mean(a.logdet_samples);
+    }
+    return estimate;
+  };
   vec ols = arma::solve(x, y, arma::solve_opts::no_approx);
   double scale = arma::dot(y - x * ols, y - x * ols) / df;
   double km = arma::mean(k.diagonal), floor = scale * 1e-9;
@@ -761,8 +752,9 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
       return *spectral_winner;
     }
     // The feasible face still has to beat credible interior rays.
-    auto interior = compare_candidates(probes, x, y, ell, scale, km, count,
-                                       iteration, design_logdet, st.depth);
+    auto interior =
+        compare_candidates(probes, x, y, ell, scale, km, count, iteration,
+                           design_logdet, st.depth, 0, true);
     if (std::isfinite(interior.gain))
       return Estimates{interior.g, interior.e, arma::mean(ell) + interior.gain,
                        "interior-restart"};
@@ -800,7 +792,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
           a.steps.push_back({it, 0, winner->g, winner->e, winner->lik, NAN, NAN,
                              0, 0, winner->status, count});
           if (winner->status != "interior-restart")
-            return *winner;
+            return finish(*winner);
           g = winner->g;
           e = winner->e;
           restarted = true;
@@ -820,7 +812,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
           a.steps.push_back({it, 0, winner->g, winner->e, winner->lik, NAN, NAN,
                              0, 0, winner->status, count});
           if (winner->status != "interior-restart")
-            return *winner;
+            return finish(*winner);
           g = winner->g;
           e = winner->e;
           restarted = true;
@@ -842,7 +834,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
         continue;
       }
       auto best = compare_candidates(probes, x, y, face_lik, scale, km, count,
-                                     it, design_logdet);
+                                     it, design_logdet, 0, 0, true);
       if (std::isfinite(best.gain)) {
         a.steps.push_back({it, 0, best.g, best.e, zero_lik + best.gain, NAN,
                            NAN, 0, 0, "interior-restart", count});
@@ -864,7 +856,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
       }
       a.steps.push_back({it, 0, 0, scale, zero_lik, zero_score, 0, 0, 0,
                          "genetic-zero", count});
-      return {0, scale, zero_lik, "genetic-zero"};
+      return finish({0, scale, zero_lik, "genetic-zero"});
     }
     bool converged = true;
     for (size_t j = 0; j < 2; ++j) {
@@ -971,7 +963,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
             if (winner->status != "interior-restart") {
               a.steps.push_back({it, 0, winner->g, winner->e, winner->lik, NAN,
                                  NAN, 0, 0, winner->status, count});
-              return *winner;
+              return finish(*winner);
             }
             if (!restarted) {
               g = winner->g;
@@ -996,7 +988,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
         const auto &v = *spectral_winner;
         a.steps.push_back({it, 0, v.g, v.e, v.lik, NAN, NAN, 0, 0,
                            "certified-boundary-comparison", count});
-        return v;
+        return finish(v);
       }
       if (boundary_g || boundary_e) {
         auto best =
@@ -1033,12 +1025,12 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
                                     .count();
         if (adopt) {
           if (best.status != "interior")
-            return best;
+            return finish(best);
           // Keep the public approximate-interior status for this stochastic
           // convergence path; the trace identifies the exact spectral adoption.
-          return {best.g, best.e, best.lik, "approx-interior"};
+          return finish({best.g, best.e, best.lik, "approx-interior"});
         }
-        return {g, e, lik, "approx-interior"};
+        return finish({g, e, lik, "approx-interior"});
       }
       if (o.compare_interiors && !boundary_g && !boundary_e) {
         bool compact =
@@ -1100,7 +1092,7 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
       a.steps.push_back({it, 0, g, e, lik, cur.score[0], cur.score[1], 0,
                          condition, status, count, a.paired_se, cur.depth,
                          info_rank});
-      return {g, e, lik, status};
+      return finish({g, e, lik, status});
     }
     require(it < o.max_reml, "stochastic REML iteration-limit");
     double step = 1;

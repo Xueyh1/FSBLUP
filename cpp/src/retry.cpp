@@ -54,6 +54,14 @@ void retry_batch(const std::vector<Weight> &points,
     auto [a, b] = points[i];
     auto fresh =
         legacy ? evaluate(a, b, next, folds) : evaluate(a, b, next, {folds[j]});
+    auto indices = e.final_fit_indices;
+    indices.resize(folds.size(), size_t(-1));
+    if (legacy)
+      std::fill(indices.begin(), indices.end(), size_t(-1));
+    for (size_t h = 0; h < fresh.final_fit_indices.size(); ++h)
+      if (fresh.final_fit_indices[h] != size_t(-1))
+        indices[legacy ? h : j] = e.fits.size() + fresh.final_fit_indices[h];
+    fresh.final_fit_indices = std::move(indices);
     auto states = e.fold_state;
     states.resize(folds.size());
     for (size_t h = 0; h < fresh.fold_state.size(); ++h)

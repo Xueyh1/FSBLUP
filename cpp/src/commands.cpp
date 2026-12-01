@@ -1,5 +1,6 @@
 #include "cache.hpp"
 #include "cli.hpp"
+#include "screen.hpp"
 #include <numeric>
 namespace fsb {
 namespace {
@@ -28,6 +29,9 @@ FitOptions fit_options(const Options &opt, Timing &tm) {
   o.rtol = number(opt.get("pcg-rtol", "1e-11"));
   o.atol = number(opt.get("pcg-atol", "1e-13"));
   require(o.rtol > 0 && o.atol >= 0, "invalid PCG tolerances");
+  o.design_panel = integer(opt.get("design-panel", "1"), 1);
+  require(!opt.has("design-panel") || o.solver == "pcg",
+          "--design-panel requires PCG");
   o.max_pcg = integer(opt.get("pcg-maxiter", "2000"), 1);
   o.max_reml = integer(
       opt.get("reml-maxiter", o.varcomp == "em-reml" ? "20000" : "200"), 1);
@@ -65,6 +69,11 @@ FitOptions fit_options(const Options &opt, Timing &tm) {
     string backend = opt.get("probe-solver", "pcg");
     require(backend == "pcg" || backend == "lanczos", "unknown probe solver");
     o.probe_lanczos = backend == "lanczos";
+    auto compare = opt.get("likelihood-compare", "checked");
+    require(compare == "checked" || (compare == "screened" && o.probe_lanczos),
+            "--likelihood-compare requires checked, or screened with "
+            "--probe-solver lanczos");
+    o.likelihood_screen = compare == "screened";
     o.trace_rank = integer(opt.get("trace-rank", "0"), 0);
     auto orth = opt.get("slq-reorth", "full");
     require(orth == "full" || orth == "local",
@@ -85,7 +94,7 @@ FitOptions fit_options(const Options &opt, Timing &tm) {
   } else
     for (auto key : {"slq-batch", "trace-rank", "slq-reorth", "probe-solver",
                      "probes", "max-probes", "probe-seed", "slq-depth",
-                     "probe-batch", "mc-tol", "slq-tol"})
+                     "probe-batch", "mc-tol", "slq-tol", "likelihood-compare"})
       require(!opt.has(key), string("--") + key + " requires hutchinson");
   if (opt.has("max-backtracks"))
     require(o.varcomp == "ai-reml" || o.trace == "hutchinson",
@@ -117,9 +126,10 @@ size_t feature_panel(const FitOptions &o, size_t n) {
     width = 32;
   if (o.preconditioner == "nystrom")
     width = std::max(width, size_t(o.rank));
-  return std::min(width, n);
+  return std::min(std::max(width, o.design_panel), n);
 }
-void write_audits(const fs::path &dir, const std::vector<FitAudit> &audits,
+void write_audits(const fs::path &dir,
+                  const std::vector<const FitAudit *> &audits,
                   const FitOptions &o, const string &prefix) {
   write_file(dir / (prefix + "pcg_summary.tsv"), [&](std::ostream &f) {
     f << "context\tsolver\tvarcomp\tn_train\trhs\tmatvec\tmax_iterations\tmax_"
@@ -132,8 +142,9 @@ void write_audits(const fs::path &dir, const std::vector<FitAudit> &audits,
          "Ve\tpreconditioner\tprec_rank\tzero_rhs\tresidual_restarts\tcentered_"
          "solves\trtol\tatol\tprobe_seed\tprobe_solver\ttrace_"
          "stride\tupdates\tcross_rhs\tstatus\trequested_Vu\trequested_"
-         "Ve\tlikelihood_comparison_s\tmode_policy\n";
-    for (auto &a : audits)
+         "Ve\tlikelihood_comparison_s\tmode_policy\tstage\n";
+    for (auto *audit : audits) {
+      const auto &a = *audit;
       f << a.context << '\t' << o.solver << '\t' << o.varcomp << '\t' << a.n
         << '\t' << a.rhs << '\t' << a.matvec << '\t' << a.max_iterations << '\t'
         << a.residual_ratio << '\t' << a.projected_residual << '\t'
@@ -155,14 +166,16 @@ void write_audits(const fs::path &dir, const std::vector<FitAudit> &audits,
         << (o.trace == "hutchinson"
                 ? (o.compare_interiors ? "compare" : "local")
                 : "exact")
-        << '\n';
+        << '\t' << (a.stage.empty() ? "fit" : a.stage) << '\n';
+    }
   });
   write_file(dir / (prefix + "reml_trace.tsv"), [&](std::ostream &f) {
     f << "context\testimator\ttrace\titeration\tVu\tVe\tcontrast_loglik\tscore_"
          "g\tscore_e\tstep\tbacktracks\tAI_rcond\tprobes\tpaired_se\tdepth_"
          "error_per_n\tAI_rank\tstatus\tpaired_face_gain\tface_"
          "matvec\tcomparison_rhs\n";
-    for (auto &a : audits)
+    for (auto *audit : audits) {
+      const auto &a = *audit;
       for (auto &r : a.steps)
         f << a.context << '\t' << o.varcomp << '\t' << o.trace << '\t'
           << r.iteration << '\t' << std::scalbn(r.g, 2 * a.scale_exponent)
@@ -177,6 +190,7 @@ void write_audits(const fs::path &dir, const std::vector<FitAudit> &audits,
                                      : std::to_string(r.information_rank))
           << '\t' << r.status << '\t' << r.face_gain << '\t' << r.face_matvec
           << '\t' << r.comparison_rhs << '\n';
+    }
   });
 }
 const char *policy_name(PdPolicy policy) {
@@ -399,6 +413,8 @@ struct Tuning {
   size_t scorable, budget, score_records;
   string truth_column, availability, mode;
   BCalibration calibration;
+  bool screened;
+  size_t review_budget;
 };
 template <class F> auto checked_fold_kernel(F assemble) {
   try {
@@ -651,6 +667,28 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
       double(opts.log_every), std::ceil(95. * folds.size() * opts.max_reml *
                                         sizeof(Iteration) / trace_budget));
   fold_options.memory_mb = worker_cap;
+  const bool screened = opt.has("refine-probes");
+  std::optional<Screening> screen;
+  if (screened) {
+    require(
+        !menu && opts.trace == "hutchinson" && !opt.has("retry-probes"),
+        "shortlist review requires stochastic search without --retry-probes");
+    FitOptions review = fold_options;
+    review.probes = review.max_probes = integer(opt.get("refine-probes"), 2);
+    require(review.probes > opts.probes,
+            "--refine-probes must exceed --probes");
+    review.mc_tol = number(opt.get("refine-mc-tol", opt.get("mc-tol", ".025")));
+    require(review.mc_tol > 0 && review.mc_tol <= opts.mc_tol,
+            "--refine-mc-tol must be positive and at most --mc-tol");
+    review.record_logdet_samples = true;
+    // The shortlist is serial. Retain the same evaluator and memory cap.
+    double gap = number(opt.get("refine-gap", "0.01"));
+    require(gap >= 0, "--refine-gap must be nonnegative");
+    screen =
+        Screening{size_t(integer(opt.get("refine-top", "3"), 1)),
+                  size_t(integer(opt.get("refine-budget"), 1)), gap, review};
+    fold_options.max_probes = fold_options.probes;
+  }
   string score_policy = opt.get("score-policy", "relative");
   auto rule =
       validation_rule(metric, truth, y, score_policy, folds, opts.score_yhat);
@@ -774,12 +812,19 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
     result = search(
         opt.has("strict-simplex"), rule,
         [&](double a, double b) { return evaluate(a, b, fold_options, folds); },
-        tm.weight_workers, retry, geometry, mask);
+        tm.weight_workers, screened ? RetryBatch{} : retry, geometry, mask);
 
-  std::vector<FitAudit> audits;
-  for (auto &t : result.trials)
-    for (auto &a : t.result.fits)
-      audits.push_back(std::move(a));
+  if (screen) {
+    for (auto &trial : result.trials)
+      for (auto &audit : trial.result.fits)
+        audit.stage = "screen";
+    write_screening(dir,
+                    review_shortlist(result, folds, rule, *screen, evaluate));
+  }
+  std::vector<const FitAudit *> audits;
+  for (const auto &trial : result.trials)
+    for (const auto &audit : trial.result.fits)
+      audits.push_back(&audit);
   write_audits(dir, audits, fold_options, "cv_");
   PdTimes pd;
   double folds_s = 0;
@@ -814,7 +859,9 @@ Tuning tune(const Options &opt, const Table &t, const Phenotype &p,
           opt.get("score-col", opt.get("trait")),
           availability,
           mode,
-          layers.calibration};
+          layers.calibration,
+          screened,
+          screen ? screen->probe_budget : 0};
 }
 // Validate complete-cohort covariance in CV score order. Candidate phenotypes
 // never enter this check; the common case constructs just one full kernel.
@@ -839,7 +886,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
     size_t next = count;
     for (size_t i = 0; i < count; ++i) {
       const auto &e = trials[i].result;
-      if (!e.reason.empty() || !std::isfinite(e.value) || !rejected[i].empty())
+      if (!trials[i].selectable || !e.reason.empty() ||
+          !std::isfinite(e.value) || !rejected[i].empty())
         continue;
       if (next == count || t.rule.better(e.value, trials[next].result.value))
         next = i;
@@ -872,6 +920,8 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
       options.lambda = v.lambda;
     if (v.result.probe_limit)
       options.max_probes = v.result.probe_limit;
+    if (t.screened)
+      options.probes = options.max_probes;
     alpha = v.alpha;
     beta = v.beta;
     break;
@@ -888,7 +938,7 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
            "attempt\tfold_attempts\tfolds_completed\tretry_used\tdiscarded_fit_"
            "probes\tfolds_unattempted\tfolds_failed_last_execution\tfolds_"
            "completed_last_execution\tlambda\teffective_A\teffective_"
-           "G\teffective_O\n";
+           "G\teffective_O\teligible_for_selection\treview_attempted\n";
     for (size_t i = 0; i < count; ++i) {
       const auto &v = trials[i];
       const auto &e = v.result;
@@ -959,6 +1009,18 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
   size_t undefined = std::count_if(trials.begin(), trials.end(), [](auto &v) {
     return v.result.outcome == "undefined_metric";
   });
+  const auto pair = paired_score(result, selected, t.scorable, t.rule);
+  if (pair.folds)
+    write_paired_scores(dir, result, selected, pair, t.fold_columns,
+                        options.seed);
+  const size_t eligible =
+      std::count_if(trials.begin(), trials.end(), [&](const Trial &v) {
+        return v.selectable && fully_scored(v.result, t.scorable);
+      });
+  const size_t unresolved =
+      std::count_if(trials.begin(), trials.end(), [&](const Trial &v) {
+        return !v.selectable || !fully_scored(v.result, t.scorable);
+      });
   write_file(dir / "tuning.tsv", [&](std::ostream &f) {
     f << "metric\tselection_score\tstop\tcoverage\treference_best_alpha"
          "\treference_best_beta\treference_best_score\tselected_"
@@ -972,7 +1034,11 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
          "unscorable\tsearch_policy\tretry_policy\tretry_used\tretry_"
          "unused\tdiscarded_fit_probes\tundefined_metric\tscore_"
          "prediction\tscore_col\tscored_records_per_point\tomics_"
-         "availability\tb_calibration\tselected_lambda\tselected_G_only\n"
+         "availability\tb_calibration\tselected_lambda\tselected_G_"
+         "only\tdomain_certification\tcandidates_fully_scored\tfit_"
+         "failed\tunresolved_challengers\tselected_score\tbest_competing_"
+         "score\tpaired_difference\tcomparison_status\tpaired_max_abs_fold_"
+         "difference\tapproved_scoring_points\trefine_budget\n"
       << t.metric << '\t'
       << (selected < count ? trials[selected].result.value : NAN) << '\t'
       << result.stop << '\t' << field(t.coverage) << '\t' << result.alpha
@@ -996,7 +1062,15 @@ Fusion select_fusion(const Tuning &t, const Layers &layers, const fs::path &dir,
       << '\t' << t.score_records << '\t' << t.availability << '\t'
       << calibration_name(t.calibration) << '\t'
       << (selected < count && options.varcomp == "fixed" ? options.lambda : NAN)
-      << '\t' << (selected < count && alpha == 0 && beta == 1) << '\n';
+      << '\t' << (selected < count && alpha == 0 && beta == 1) << '\t'
+      << (!count ? "not_checked" : (partial ? "partial" : "visited_only"))
+      << '\t' << scored << '\t' << numerical + probe_failed << '\t'
+      << unresolved << '\t'
+      << (selected < count ? trials[selected].result.value : NAN) << '\t'
+      << pair.competitor << '\t' << pair.difference << '\t'
+      << (unresolved ? "partial:" : "") << pair.status << '\t'
+      << pair.max_fold_difference << '\t' << eligible << '\t' << t.review_budget
+      << '\n';
   });
   if (!std::isfinite(result.best))
     throw TuningFailure(count
@@ -1124,6 +1198,13 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
               (!opt.has("weight-menu") && !opt.has("omics-availability") &&
                !opt.has("write-cv-predictions")),
           "validation options require automatic weights");
+  require(opt.has("refine-probes") == opt.has("refine-budget") &&
+              (!fixed || !opt.has("refine-probes")) &&
+              (opt.has("refine-probes") ||
+               (!opt.has("refine-top") && !opt.has("refine-gap") &&
+                !opt.has("refine-mc-tol"))),
+          "review options require --refine-probes and --refine-budget during "
+          "weight search");
   require(fixed == opt.has("beta"), "supply both alpha and beta");
   double a = 0, b = 0;
   if (fixed) {
@@ -1215,6 +1296,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
             tune(opt, t, p, l, dir, policy, cap, tm, opts,
                  use_op ? &*cache : nullptr, cache ? &*cache : nullptr);
         scored_records = tuning.score_records;
+        if (tuning.screened && opt.has("refine-mc-tol"))
+          opts.mc_tol = number(opt.get("refine-mc-tol"));
         tm.mark("search");
         k = select_fusion(tuning, l, dir, a, b, policy,
                           use_op ? &*cache : nullptr, selected_operator, cap,
@@ -1305,7 +1388,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
         throw;
       save_usage();
       audit.status = error.what();
-      write_audits(dir, {audit}, opts, "");
+      write_audits(dir, {&audit}, opts, "");
       throw TuningFailure("final fit failed: " + audit.status);
     }
     save_usage();
@@ -1322,7 +1405,7 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
           << (std::isfinite(p.y[i]) ? "reference" : "candidate") << '\t'
           << m.u[i] << '\t' << m.yhat[i] << '\n';
     });
-    write_audits(dir, {audit}, opts, "");
+    write_audits(dir, {&audit}, opts, "");
     write_file(dir / "model.tsv", [&](std::ostream &g) {
       g << "Vu\tVe\tlambda\tstatus\tprofile_"
            "objective\treference\tcandidate\tsolver\tvarcomp\ttrace\tcontrast_"
