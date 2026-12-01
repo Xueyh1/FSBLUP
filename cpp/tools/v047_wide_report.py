@@ -6,6 +6,7 @@ import hashlib
 import math
 from pathlib import Path
 import re
+import statistics
 
 
 def rows(path):
@@ -72,7 +73,7 @@ def main():
     p.add_argument("out", type=Path)
     a = p.parse_args()
     a.out.mkdir()
-    status, costs, comparison = [], [], []
+    status, costs, comparison, stages = [], [], [], []
     for job in sorted(a.root.glob("attempt-*")):
         env = (job/"environment.txt").read_text()
         host = env.splitlines()[0]
@@ -91,6 +92,14 @@ def main():
             preds, cost = finished(arm, 150000, 120000)
             prediction[name] = preds
             costs.append([job.name, host, mask, name, *cost])
+            for source in ("timing", "cache_usage", "cv_stage_cost", "deployment",
+                           "final_attempts"):
+                file = arm/"fit"/(source+".tsv")
+                if file.is_file():
+                    for index, row in enumerate(rows(file)):
+                        label = row.get("phase", row.get("stage", str(index)))
+                        stages.extend((job.name, name, source, label, field, value)
+                                      for field, value in row.items())
         for left, right in (("uniform","legacy"), ("uniform","optimized"), ("legacy","optimized")):
             if left not in prediction or right not in prediction:
                 continue
@@ -110,6 +119,23 @@ def main():
     table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
           "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256"],costs)
+    table(a.out/"stages.tsv", ["job","arm","source","stage","field","value"], stages)
+    common = {r[0] for r in comparison if r[1:3] == ["uniform", "optimized"]}
+    # Only complete matched three-arm replicates enter this summary.
+    triplets = {job for job in common if sum(r[0] == job for r in costs) == 3}
+    summary = []
+    for name in ("uniform", "legacy", "optimized"):
+        selected = [row for row in costs if row[0] in triplets and row[3] == name]
+        for column, metric in ((4,"wall_s"),(5,"user_s"),(6,"system_s"),
+                               (7,"peak_rss_kib"),(13,"cv_complete"),
+                               (14,"cv_probes"),(15,"rhs"),(16,"matvec")):
+            values = [float(row[column]) for row in selected]
+            if values:
+                med = statistics.median(values)
+                summary.append((name, metric, len(values), med,
+                                statistics.median(abs(x-med) for x in values),
+                                min(values), max(values)))
+    table(a.out/"matched-costs.tsv",["arm","metric","completed_triplets","median","MAD","min","max"],summary)
     table(a.out/"predictions.tsv",["job","left","right","max_du","max_dyhat","percent","k","overlap"],comparison)
 
 
