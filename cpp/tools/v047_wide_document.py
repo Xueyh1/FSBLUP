@@ -42,7 +42,7 @@ def main():
                     f"{float(v['rhs']['median']):g} | {float(v['matvec']['median']):g} | "
                     f"{float(v['logical_feature_bytes']['median'])/2**30:.2f} |")
     lines+=["","[Per-job costs](cost.tsv) · [Terminal status](status.tsv) · [Stage and I/O counters](stages.tsv) · [All paired ID and ranking comparisons](predictions.tsv)",
-            "","Each allocation retained its CPU mask across arms. All comparisons use this single cache, fold realization and probe seed. Concurrent replicates on the same physical host can share memory bandwidth and the filesystem page cache."]
+            "","Uniform and legacy staged use the 0.4.6 ELF. Competitive staged uses the installed 0.4.7 ELF, including its cache and refit changes. The same-version medium experiment measures the incremental effect of prefix reuse. Each wide allocation retained its CPU mask across arms. All comparisons use this single cache, fold realization and probe seed. Concurrent replicates on the same physical host can share memory bandwidth and the filesystem page cache."]
     for name in ("legacy","optimized"):
         v=[r for r in pairs if r["left"]=="uniform" and r["right"]==name]
         if v:
