@@ -26,7 +26,7 @@ with open(sys.argv[1],"wb") as out:
         out.write(os.fsencode(p)+b"\0")
 PY
 xargs -0 -r sha256sum -- <"$tmp/list" >"$tmp/SHA256SUMS"
-tar -czf "$tmp/result.tar.gz" --null -T "$tmp/list" -C "$tmp" SHA256SUMS
+tar --hard-dereference -czf "$tmp/result.tar.gz" --null -T "$tmp/list" -C "$tmp" SHA256SUMS
 # Force a full decode and compare the archived bytes with the file receipt.
 python3 - "$tmp/result.tar.gz" "$tmp/SHA256SUMS" <<'PY'
 import hashlib,sys,tarfile
