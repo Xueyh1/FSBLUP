@@ -144,7 +144,7 @@ def wide_report(r, v):
     lines = [
         "# 15 万个体同预算两折比较",
         "",
-        "0.4.5 从审查基线重新编译。0.4.6 使用相同 15 点 grid、训练 ID、缓存、两折、探针种子及 CPU 掩码。每臂请求 16 个逻辑 CPU 和 68 GiB，使用 8 个 BLAS 线程、resident 缓存与 65536 MiB 算法预算。uniform 在每折使用 8 个探针，staged 用 4 个探针初筛，每折 8 个精评，额外复评预算为 120。两臂的 CV 前缀探针上限均为 240，最终拟合单独计数。",
+        "0.4.5 从审查基线重新编译。0.4.6 使用相同 15 点 grid、训练 ID、缓存、两折、探针种子及 CPU 掩码。每臂请求 16 个逻辑 CPU 和 68 GiB，使用 8 个 BLAS 线程、resident 缓存与 65536 MiB 算法预算。uniform 在每折使用 8 个探针，staged 用 4 个探针初筛，每折 8 个精评，额外复评预算为 120。两臂的 CV 前缀探针上限均为 240，评分量为 u 对观测 trait 的折均 RMSE。staged 同时启用 Lanczos 竞争方差比初筛，最终拟合单独计数。",
         "",
         f"采集时的 Slurm 会计记录为 `{status}`。",
     ]
@@ -173,6 +173,17 @@ def wide_report(r, v):
                         f"{arm} 三次正常退出，墙钟中位数 {median:.2f} 秒，MAD {mad:.2f} 秒。",
                     ]
                 )
+    overlaps = [row for row in get("wide-overlap.tsv") if row["attempt"] == latest]
+    if overlaps:
+        lines += [
+            "",
+            "| 配对 | 候选百分比 | k | 共同数 | 全体最大绝对 Δu | 全体最大绝对 Δyhat |",
+            "|---:|---:|---:|---:|---:|---:|",
+        ]
+        for x in overlaps:
+            lines.append(
+                f"| {x['pair']} | {x['percent']}% | {x['k']} | {x['hit']} | {float(x['max_du']):.6g} | {float(x['max_dyhat']):.6g} |"
+            )
     if (base / "wide-overlap.tsv").exists():
         lines += [
             "",
