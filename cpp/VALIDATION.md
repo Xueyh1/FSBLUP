@@ -10,6 +10,8 @@
 
 420 个体、每折训练 110 个体的补充算子试验超出小核谱比较范围。两种折种子均与稠密 direct/profile 选中 (.5,.5)，200 个候选的前 2、10、20 名全部一致。两个配置对直接法的全体最大绝对 Δu 分别为 .00301 和 .03869。相同权重和前部名单仍可伴随可测的估参及预测量差异。[大于小核阈值的名单与误差](validation/v046/numerics/larger-folds.tsv)
 
+同一批输入用 yhat-RMSE 评分，将表型乘 1000、乘 .001 或整体加 100 后，精评成功集合均为原来的 5 点，最终均选 (.5,.5)。还原到原单位后，各 ID 的预测差小于 3.58×10⁻⁹。[初筛及复评单位回归](validation/v046/numerics/units.tsv)
+
 **兼容性。** 在相同输入的 15 点搜索上，比对重新编译的 0.4.5、首批 0.4.6、重构后以及最终版本的模型、预测和折表。对该次搜索的所有既有 TSV 列逐行检查，仅耗时与进程 RSS 列出现差异。公开 hidden_reml 用例及官方 1407/198/74 示例也按 ID 复跑。[逐文件旧列对照](validation/v046/compatibility/columns.tsv)[文件 SHA-256](validation/v046/compatibility/checksums) · [CLI 与预算语义](validation/v046/methods.md)
 
 **软件检测。** 各批快照独立构建 Release、启用泄漏检测的 ASan+UBSan、TSan 和 Valgrind Memcheck。另在独立目录运行单独的 ASan、UBSan、LSan 与阳性对照。拟合、搜索、重试和故障展开的同进程测试预热后运行 1000 轮，prepare 成功和失败另运行 1000 轮。记录 FD、线程、RSS/PSS、存活分配及退出堆。最终 Release 另重跑整套 CTest，在 Python 夹具边界记录了 218 个正常退出和 53 个非零退出的 CLI 子进程。每次非零退出均在通过的测试内，原始命令和错误流见归档。单独 LSan 的第一次通用阳性对照正常退出，未检出注入泄漏。对最初的阳性程序单独排查时，保留栈扫描返回 0，仅关闭栈扫描就能检出 79 字节，表明栈中仍有可达指针。正式补验恢复默认根扫描，并换用独立的 79 字节泄漏夹具重新运行整套 CTest 和对照，干净进程返回 0，泄漏进程返回 23 并给出准确字节数。[Slurm 退出记录](validation/v046/slurm.tsv) · [分批检测](validation/v046/detectors.tsv) · [单独检测器](validation/v046/standalone-sanitizers.tsv) · [逐夹具退出计数](validation/v046/fixture-exits.tsv) · [prepare 生命周期](validation/v046/prepare-lifetime.tsv)
