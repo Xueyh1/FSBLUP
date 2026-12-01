@@ -1,0 +1,301 @@
+mode	fixture	exit	jsonl_filename	stderr_reason
+memcheck	check.py	1	3301756.jsonl	fsblup: no reference-eligible weights produced a valid full covariance; 39 rejected (see search.tsv)
+memcheck	check.py	1	3301756.jsonl	fsblup: fixed weights, random folds, external folds and time split are mutually exclusive
+memcheck	check.py	1	3301756.jsonl	fsblup: missing or duplicate ID/name: age
+memcheck	check.py	1	3301756.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+memcheck	check.py	1	3301756.jsonl	fsblup: estimated dense working set 0.087891 MiB exceeds --memory-mb 0.001000
+memcheck	check.py	1	3301756.jsonl	fsblup: ID outside support: 999
+memcheck	check.py	1	3301756.jsonl	fsblup: asymmetric kernel: /tmp/tmpb2mb_2xf/bad.tsv
+memcheck	check.py	1	3301756.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-9.094390
+memcheck	check.py	1	3301756.jsonl	fsblup: missing or duplicate ID/name: 002
+memcheck	check.py	1	3301756.jsonl	fsblup: unsupported coverage: A=24 G=24 O=24 union=25 intersection=23 O_only=1 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=1 AGO=23 example_6=001 example_7=002 example_1=999; supply nonempty O subset of G subset of A
+memcheck	check.py	1	3301756.jsonl	fsblup: reference coverage degenerates: A=12 G=12 O=12 union=12 intersection=12 O_only=0 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=0 AGO=12 example_7=009; supply fixed --alpha and --beta
+memcheck	check.py	1	3301756.jsonl	fsblup: no scorable fold: single validation class
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: unknown --pd-policy: typo (expected strict or nearPD)
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-0.000001
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.400000
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: Gss: indefinite covariance, min eigenvalue=-1.000000
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: A44: singular conditioning block
+memcheck	nearpd_cli.py	1	3302613.jsonl	fsblup: A22: singular conditioning block
+memcheck	output_failure.py	1	3304622.jsonl	fsblup: cannot write /tmp/tmp8sqanmnm/metadata.tmp.3305459/memory.tsv: basic_ios::clear: iostream error
+memcheck	output_failure.py	1	3304622.jsonl	fsblup: cannot write /tmp/tmp8sqanmnm/matrix.tmp.3306535/K_raw.tsv: basic_ios::clear: iostream error
+memcheck	output_failure.py	1	3304622.jsonl	fsblup: cannot write /tmp/tmp8sqanmnm/default-sigxfsz.tmp.3307972/K_raw.tsv: basic_ios::clear: iostream error
+memcheck	output_failure.py	1	3304622.jsonl	fsblup: cannot write /tmp/tmp8sqanmnm/ledger.tmp.3309141/final_attempts.tsv: basic_ios::clear: iostream error
+memcheck	output_failure.py	1	3304622.jsonl	fsblup: cannot write /tmp/tmp8sqanmnm/fit.tmp.3309950/predictions.tsv: basic_ios::clear: iostream error
+memcheck	solver_range.py	1	3305397.jsonl	fsblup: variance components outside the representable range in phenotype units
+memcheck	solver_range.py	1	3305397.jsonl	fsblup: variance components outside the representable range in phenotype units
+memcheck	solver_range.py	1	3305397.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: variance components outside the representable range in phenotype units
+memcheck	parallel_cli.py	1	3311781.jsonl	fsblup: --memory-mb insufficient for one candidate workspace
+memcheck	parallel_cli.py	1	3311781.jsonl	fsblup: filesystem error: cannot rename: File exists [/tmp/tmp3wprexwh/same-destination.tmp.3317270] [/tmp/tmp3wprexwh/same-destination]
+memcheck	parallel_cli.py	1	3311781.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.441938
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: final fit failed: em-reml iteration-limit
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: Failed opening file /tmp/tmpk9mr1izd for writing: Is a directory
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: log write/flush failed: Failed flush to file /dev/full: No space left on device
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: log file conflicts with result file
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: cache integrity failure: G.bin
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: --trace applies to AI/EM
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: ai-reml backtracking failed
+memcheck	pcg_cli.py	1	3315929.jsonl	fsblup: cache metadata exceeds --memory-mb
+memcheck	probe_replay.py	1	3317219.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+memcheck	reml_invariance.py	1	3317909.jsonl	fsblup: training design rank deficient
+memcheck	reml_invariance.py	1	3317909.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+memcheck	reml_invariance.py	1	3317909.jsonl	fsblup: constant response or exact fixed-effect fit
+memcheck	equivalent_design.py	1	3319969.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: training design rank deficient
+memcheck	retry_budget.py	1	3320825.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+memcheck	retry_budget.py	1	3320825.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+memcheck	retry_budget.py	1	3320825.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+memcheck	retry_budget.py	1	3320825.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+memcheck	stream_plan.py	1	3320938.jsonl	fsblup: cache metadata exceeds --memory-mb
+memcheck	interior_modes.py	1	3321231.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+memcheck	validation_population.py	1	3321524.jsonl	fsblup: no scorable fold: single validation class
+memcheck	staged_search.py	1	3325562.jsonl	fsblup: fixed grid | no candidate completed high-precision review:
+memcheck	covariance_impact.py	1	3325871.jsonl	fsblup: unidentifiable BB000 omics calibration: all-element and diagonal means indistinguishable (relative gap <= identifiability tolerance)
+memcheck	final_refit.py	1	3326153.jsonl	fsblup: final fit failed: final RHS budget exhausted
+memcheck	final_refit.py	1	3326153.jsonl	fsblup: final fit failed: final matvec budget exhausted
+memcheck	final_refit.py	1	3326153.jsonl	fsblup: final fit failed: final wall-time budget exhausted
+memcheck	final_refit.py	1	3326153.jsonl	fsblup: final fit failed: final probe budget exhausted
+memcheck	final_refit.py	1	3326153.jsonl	fsblup: total algorithm matvec budget exhausted
+release	check.py	1	3301605.jsonl	fsblup: no reference-eligible weights produced a valid full covariance; 39 rejected (see search.tsv)
+release	check.py	1	3301605.jsonl	fsblup: fixed weights, random folds, external folds and time split are mutually exclusive
+release	check.py	1	3301605.jsonl	fsblup: missing or duplicate ID/name: age
+release	check.py	1	3301605.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+release	check.py	1	3301605.jsonl	fsblup: estimated dense working set 0.087891 MiB exceeds --memory-mb 0.001000
+release	check.py	1	3301605.jsonl	fsblup: ID outside support: 999
+release	check.py	1	3301605.jsonl	fsblup: asymmetric kernel: /tmp/tmpip10m_gw/bad.tsv
+release	check.py	1	3301605.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-9.094390
+release	check.py	1	3301605.jsonl	fsblup: missing or duplicate ID/name: 002
+release	check.py	1	3301605.jsonl	fsblup: unsupported coverage: A=24 G=24 O=24 union=25 intersection=23 O_only=1 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=1 AGO=23 example_6=001 example_7=002 example_1=999; supply nonempty O subset of G subset of A
+release	check.py	1	3301605.jsonl	fsblup: reference coverage degenerates: A=12 G=12 O=12 union=12 intersection=12 O_only=0 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=0 AGO=12 example_7=009; supply fixed --alpha and --beta
+release	check.py	1	3301605.jsonl	fsblup: no scorable fold: single validation class
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: unknown --pd-policy: typo (expected strict or nearPD)
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-0.000001
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.400000
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: Gss: indefinite covariance, min eigenvalue=-1.000000
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: A44: singular conditioning block
+release	nearpd_cli.py	1	3301636.jsonl	fsblup: A22: singular conditioning block
+release	output_failure.py	1	3301683.jsonl	fsblup: cannot write /tmp/tmpzleey6wz/metadata.tmp.3301685/memory.tsv: basic_ios::clear: iostream error
+release	output_failure.py	1	3301683.jsonl	fsblup: cannot write /tmp/tmpzleey6wz/matrix.tmp.3301687/K_raw.tsv: basic_ios::clear: iostream error
+release	output_failure.py	1	3301683.jsonl	fsblup: cannot write /tmp/tmpzleey6wz/default-sigxfsz.tmp.3301689/K_raw.tsv: basic_ios::clear: iostream error
+release	output_failure.py	1	3301683.jsonl	fsblup: cannot write /tmp/tmpzleey6wz/ledger.tmp.3301693/final_attempts.tsv: basic_ios::clear: iostream error
+release	output_failure.py	1	3301683.jsonl	fsblup: cannot write /tmp/tmpzleey6wz/fit.tmp.3301701/predictions.tsv: basic_ios::clear: iostream error
+release	solver_range.py	1	3301705.jsonl	fsblup: variance components outside the representable range in phenotype units
+release	solver_range.py	1	3301705.jsonl	fsblup: variance components outside the representable range in phenotype units
+release	solver_range.py	1	3301705.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: variance components outside the representable range in phenotype units
+release	parallel_cli.py	1	3301721.jsonl	fsblup: --memory-mb insufficient for one candidate workspace
+release	parallel_cli.py	1	3301721.jsonl	fsblup: filesystem error: cannot rename: File exists [/tmp/tmpsyr0yari/same-destination.tmp.3301934] [/tmp/tmpsyr0yari/same-destination]
+release	parallel_cli.py	1	3301721.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.441938
+release	pcg_cli.py	1	3302038.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+release	pcg_cli.py	1	3302038.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+release	pcg_cli.py	1	3302038.jsonl	fsblup: final fit failed: em-reml iteration-limit
+release	pcg_cli.py	1	3302038.jsonl	fsblup: Failed opening file /tmp/tmpqjupg5pe for writing: Is a directory
+release	pcg_cli.py	1	3302038.jsonl	fsblup: log write/flush failed: Failed flush to file /dev/full: No space left on device
+release	pcg_cli.py	1	3302038.jsonl	fsblup: log file conflicts with result file
+release	pcg_cli.py	1	3302038.jsonl	fsblup: cache integrity failure: G.bin
+release	pcg_cli.py	1	3302038.jsonl	fsblup: --trace applies to AI/EM
+release	pcg_cli.py	1	3302038.jsonl	fsblup: ai-reml backtracking failed
+release	pcg_cli.py	1	3302038.jsonl	fsblup: cache metadata exceeds --memory-mb
+release	probe_replay.py	1	3302269.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+release	reml_invariance.py	1	3302362.jsonl	fsblup: training design rank deficient
+release	reml_invariance.py	1	3302362.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+release	reml_invariance.py	1	3302362.jsonl	fsblup: constant response or exact fixed-effect fit
+release	equivalent_design.py	1	3302559.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: training design rank deficient
+release	retry_budget.py	1	3302693.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+release	retry_budget.py	1	3302693.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+release	retry_budget.py	1	3302693.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+release	retry_budget.py	1	3302693.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+release	stream_plan.py	1	3302738.jsonl	fsblup: cache metadata exceeds --memory-mb
+release	interior_modes.py	1	3302830.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+release	validation_population.py	1	3302922.jsonl	fsblup: no scorable fold: single validation class
+release	staged_search.py	1	3303651.jsonl	fsblup: fixed grid | no candidate completed high-precision review:
+release	covariance_impact.py	1	3303776.jsonl	fsblup: unidentifiable BB000 omics calibration: all-element and diagonal means indistinguishable (relative gap <= identifiability tolerance)
+release	final_refit.py	1	3303815.jsonl	fsblup: final fit failed: final RHS budget exhausted
+release	final_refit.py	1	3303815.jsonl	fsblup: final fit failed: final matvec budget exhausted
+release	final_refit.py	1	3303815.jsonl	fsblup: final fit failed: final wall-time budget exhausted
+release	final_refit.py	1	3303815.jsonl	fsblup: final fit failed: final probe budget exhausted
+release	final_refit.py	1	3303815.jsonl	fsblup: total algorithm matvec budget exhausted
+tsan	check.py	1	3302107.jsonl	fsblup: no reference-eligible weights produced a valid full covariance; 39 rejected (see search.tsv)
+tsan	check.py	1	3302107.jsonl	fsblup: fixed weights, random folds, external folds and time split are mutually exclusive
+tsan	check.py	1	3302107.jsonl	fsblup: missing or duplicate ID/name: age
+tsan	check.py	1	3302107.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+tsan	check.py	1	3302107.jsonl	fsblup: estimated dense working set 0.087891 MiB exceeds --memory-mb 0.001000
+tsan	check.py	1	3302107.jsonl	fsblup: ID outside support: 999
+tsan	check.py	1	3302107.jsonl	fsblup: asymmetric kernel: /tmp/tmpm59cjq2f/bad.tsv
+tsan	check.py	1	3302107.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-9.094390
+tsan	check.py	1	3302107.jsonl	fsblup: missing or duplicate ID/name: 002
+tsan	check.py	1	3302107.jsonl	fsblup: unsupported coverage: A=24 G=24 O=24 union=25 intersection=23 O_only=1 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=1 AGO=23 example_6=001 example_7=002 example_1=999; supply nonempty O subset of G subset of A
+tsan	check.py	1	3302107.jsonl	fsblup: reference coverage degenerates: A=12 G=12 O=12 union=12 intersection=12 O_only=0 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=0 AGO=12 example_7=009; supply fixed --alpha and --beta
+tsan	check.py	1	3302107.jsonl	fsblup: no scorable fold: single validation class
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: unknown --pd-policy: typo (expected strict or nearPD)
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-0.000001
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.400000
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: Gss: indefinite covariance, min eigenvalue=-1.000000
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: A44: singular conditioning block
+tsan	nearpd_cli.py	1	3302274.jsonl	fsblup: A22: singular conditioning block
+tsan	output_failure.py	1	3302429.jsonl	fsblup: cannot write /tmp/tmpn9teeeg1/metadata.tmp.3302463/memory.tsv: basic_ios::clear: iostream error
+tsan	output_failure.py	1	3302429.jsonl	fsblup: cannot write /tmp/tmpn9teeeg1/matrix.tmp.3302475/K_raw.tsv: basic_ios::clear: iostream error
+tsan	output_failure.py	1	3302429.jsonl	fsblup: cannot write /tmp/tmpn9teeeg1/default-sigxfsz.tmp.3302494/K_raw.tsv: basic_ios::clear: iostream error
+tsan	output_failure.py	1	3302429.jsonl	fsblup: cannot write /tmp/tmpn9teeeg1/ledger.tmp.3302524/final_attempts.tsv: basic_ios::clear: iostream error
+tsan	output_failure.py	1	3302429.jsonl	fsblup: cannot write /tmp/tmpn9teeeg1/fit.tmp.3302543/predictions.tsv: basic_ios::clear: iostream error
+tsan	solver_range.py	1	3302568.jsonl	fsblup: variance components outside the representable range in phenotype units
+tsan	solver_range.py	1	3302568.jsonl	fsblup: variance components outside the representable range in phenotype units
+tsan	solver_range.py	1	3302568.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: variance components outside the representable range in phenotype units
+tsan	parallel_cli.py	1	3302755.jsonl	fsblup: --memory-mb insufficient for one candidate workspace
+tsan	parallel_cli.py	1	3302755.jsonl	fsblup: filesystem error: cannot rename: File exists [/tmp/tmpuwit_5b4/same-destination.tmp.3303404] [/tmp/tmpuwit_5b4/same-destination]
+tsan	parallel_cli.py	1	3302755.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.441938
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: final fit failed: em-reml iteration-limit
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: Failed opening file /tmp/tmpkepric2o for writing: Is a directory
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: log write/flush failed: Failed flush to file /dev/full: No space left on device
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: log file conflicts with result file
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: cache integrity failure: G.bin
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: --trace applies to AI/EM
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: ai-reml backtracking failed
+tsan	pcg_cli.py	1	3303662.jsonl	fsblup: cache metadata exceeds --memory-mb
+tsan	probe_replay.py	1	3304313.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+tsan	reml_invariance.py	1	3304624.jsonl	fsblup: training design rank deficient
+tsan	reml_invariance.py	1	3304624.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+tsan	reml_invariance.py	1	3304624.jsonl	fsblup: constant response or exact fixed-effect fit
+tsan	equivalent_design.py	1	3305076.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: training design rank deficient
+tsan	retry_budget.py	1	3305420.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+tsan	retry_budget.py	1	3305420.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+tsan	retry_budget.py	1	3305420.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+tsan	retry_budget.py	1	3305420.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+tsan	stream_plan.py	1	3305681.jsonl	fsblup: cache metadata exceeds --memory-mb
+tsan	interior_modes.py	1	3305804.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+tsan	validation_population.py	1	3305998.jsonl	fsblup: no scorable fold: single validation class
+tsan	staged_search.py	1	3307828.jsonl	fsblup: fixed grid | no candidate completed high-precision review:
+tsan	covariance_impact.py	1	3308530.jsonl	fsblup: unidentifiable BB000 omics calibration: all-element and diagonal means indistinguishable (relative gap <= identifiability tolerance)
+tsan	final_refit.py	1	3308599.jsonl	fsblup: final fit failed: final RHS budget exhausted
+tsan	final_refit.py	1	3308599.jsonl	fsblup: final fit failed: final matvec budget exhausted
+tsan	final_refit.py	1	3308599.jsonl	fsblup: final fit failed: final wall-time budget exhausted
+tsan	final_refit.py	1	3308599.jsonl	fsblup: final fit failed: final probe budget exhausted
+tsan	final_refit.py	1	3308599.jsonl	fsblup: total algorithm matvec budget exhausted
+asan	check.py	1	3302498.jsonl	fsblup: no reference-eligible weights produced a valid full covariance; 39 rejected (see search.tsv)
+asan	check.py	1	3302498.jsonl	fsblup: fixed weights, random folds, external folds and time split are mutually exclusive
+asan	check.py	1	3302498.jsonl	fsblup: missing or duplicate ID/name: age
+asan	check.py	1	3302498.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+asan	check.py	1	3302498.jsonl	fsblup: estimated dense working set 0.087891 MiB exceeds --memory-mb 0.001000
+asan	check.py	1	3302498.jsonl	fsblup: ID outside support: 999
+asan	check.py	1	3302498.jsonl	fsblup: asymmetric kernel: /tmp/tmphxy3qg5e/bad.tsv
+asan	check.py	1	3302498.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-9.094390
+asan	check.py	1	3302498.jsonl	fsblup: missing or duplicate ID/name: 002
+asan	check.py	1	3302498.jsonl	fsblup: unsupported coverage: A=24 G=24 O=24 union=25 intersection=23 O_only=1 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=1 AGO=23 example_6=001 example_7=002 example_1=999; supply nonempty O subset of G subset of A
+asan	check.py	1	3302498.jsonl	fsblup: reference coverage degenerates: A=12 G=12 O=12 union=12 intersection=12 O_only=0 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=0 AGO=12 example_7=009; supply fixed --alpha and --beta
+asan	check.py	1	3302498.jsonl	fsblup: no scorable fold: single validation class
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: unknown --pd-policy: typo (expected strict or nearPD)
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-0.000001
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.400000
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: Gss: indefinite covariance, min eigenvalue=-1.000000
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: A44: singular conditioning block
+asan	nearpd_cli.py	1	3302639.jsonl	fsblup: A22: singular conditioning block
+asan	output_failure.py	1	3303046.jsonl	fsblup: cannot write /tmp/tmpdndwhd8t/metadata.tmp.3303110/memory.tsv: basic_ios::clear: iostream error
+asan	output_failure.py	1	3303046.jsonl	fsblup: cannot write /tmp/tmpdndwhd8t/matrix.tmp.3303142/K_raw.tsv: basic_ios::clear: iostream error
+asan	output_failure.py	1	3303046.jsonl	fsblup: cannot write /tmp/tmpdndwhd8t/default-sigxfsz.tmp.3303183/K_raw.tsv: basic_ios::clear: iostream error
+asan	output_failure.py	1	3303046.jsonl	fsblup: cannot write /tmp/tmpdndwhd8t/ledger.tmp.3303205/final_attempts.tsv: basic_ios::clear: iostream error
+asan	output_failure.py	1	3303046.jsonl	fsblup: cannot write /tmp/tmpdndwhd8t/fit.tmp.3303250/predictions.tsv: basic_ios::clear: iostream error
+asan	solver_range.py	1	3303289.jsonl	fsblup: variance components outside the representable range in phenotype units
+asan	solver_range.py	1	3303289.jsonl	fsblup: variance components outside the representable range in phenotype units
+asan	solver_range.py	1	3303289.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: variance components outside the representable range in phenotype units
+asan	parallel_cli.py	1	3303520.jsonl	fsblup: --memory-mb insufficient for one candidate workspace
+asan	parallel_cli.py	1	3303520.jsonl	fsblup: filesystem error: cannot rename: File exists [/tmp/tmpq4aicub3/same-destination.tmp.3304217] [/tmp/tmpq4aicub3/same-destination]
+asan	parallel_cli.py	1	3303520.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.441938
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: final fit failed: em-reml iteration-limit
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: Failed opening file /tmp/tmp6qrk6gmo for writing: Is a directory
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: log write/flush failed: Failed flush to file /dev/full: No space left on device
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: log file conflicts with result file
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: cache integrity failure: G.bin
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: --trace applies to AI/EM
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: ai-reml backtracking failed
+asan	pcg_cli.py	1	3304401.jsonl	fsblup: cache metadata exceeds --memory-mb
+asan	probe_replay.py	1	3304786.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+asan	reml_invariance.py	1	3305168.jsonl	fsblup: training design rank deficient
+asan	reml_invariance.py	1	3305168.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+asan	reml_invariance.py	1	3305168.jsonl	fsblup: constant response or exact fixed-effect fit
+asan	equivalent_design.py	1	3306289.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: training design rank deficient
+asan	retry_budget.py	1	3306753.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+asan	retry_budget.py	1	3306753.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+asan	retry_budget.py	1	3306753.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+asan	retry_budget.py	1	3306753.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+asan	stream_plan.py	1	3306894.jsonl	fsblup: cache metadata exceeds --memory-mb
+asan	interior_modes.py	1	3307304.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+asan	validation_population.py	1	3307685.jsonl	fsblup: no scorable fold: single validation class
+asan	staged_search.py	1	3309527.jsonl	fsblup: fixed grid | no candidate completed high-precision review:
+asan	covariance_impact.py	1	3309925.jsonl	fsblup: unidentifiable BB000 omics calibration: all-element and diagonal means indistinguishable (relative gap <= identifiability tolerance)
+asan	final_refit.py	1	3310013.jsonl	fsblup: final fit failed: final RHS budget exhausted
+asan	final_refit.py	1	3310013.jsonl	fsblup: final fit failed: final matvec budget exhausted
+asan	final_refit.py	1	3310013.jsonl	fsblup: final fit failed: final wall-time budget exhausted
+asan	final_refit.py	1	3310013.jsonl	fsblup: final fit failed: final probe budget exhausted
+asan	final_refit.py	1	3310013.jsonl	fsblup: total algorithm matvec budget exhausted
+lsan	check.py	1	3301735.jsonl	fsblup: no reference-eligible weights produced a valid full covariance; 39 rejected (see search.tsv)
+lsan	check.py	1	3301735.jsonl	fsblup: fixed weights, random folds, external folds and time split are mutually exclusive
+lsan	check.py	1	3301735.jsonl	fsblup: missing or duplicate ID/name: age
+lsan	check.py	1	3301735.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+lsan	check.py	1	3301735.jsonl	fsblup: estimated dense working set 0.087891 MiB exceeds --memory-mb 0.001000
+lsan	check.py	1	3301735.jsonl	fsblup: ID outside support: 999
+lsan	check.py	1	3301735.jsonl	fsblup: asymmetric kernel: /tmp/tmpigdnsub3/bad.tsv
+lsan	check.py	1	3301735.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-9.094390
+lsan	check.py	1	3301735.jsonl	fsblup: missing or duplicate ID/name: 002
+lsan	check.py	1	3301735.jsonl	fsblup: unsupported coverage: A=24 G=24 O=24 union=25 intersection=23 O_only=1 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=1 AGO=23 example_6=001 example_7=002 example_1=999; supply nonempty O subset of G subset of A
+lsan	check.py	1	3301735.jsonl	fsblup: reference coverage degenerates: A=12 G=12 O=12 union=12 intersection=12 O_only=0 G_only=0 GO_only=0 A_only=0 AO_only=0 AG_only=0 AGO=12 example_7=009; supply fixed --alpha and --beta
+lsan	check.py	1	3301735.jsonl	fsblup: no scorable fold: single validation class
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-1.000000
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: unknown --pd-policy: typo (expected strict or nearPD)
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: K: indefinite covariance, min eigenvalue=-0.000001
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.400000
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: Gss: indefinite covariance, min eigenvalue=-1.000000
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: A44: singular conditioning block
+lsan	nearpd_cli.py	1	3301883.jsonl	fsblup: A22: singular conditioning block
+lsan	output_failure.py	1	3302320.jsonl	fsblup: cannot write /tmp/tmp6i4pw3u1/metadata.tmp.3302351/memory.tsv: basic_ios::clear: iostream error
+lsan	output_failure.py	1	3302320.jsonl	fsblup: cannot write /tmp/tmp6i4pw3u1/matrix.tmp.3302371/K_raw.tsv: basic_ios::clear: iostream error
+lsan	output_failure.py	1	3302320.jsonl	fsblup: cannot write /tmp/tmp6i4pw3u1/default-sigxfsz.tmp.3302384/K_raw.tsv: basic_ios::clear: iostream error
+lsan	output_failure.py	1	3302320.jsonl	fsblup: cannot write /tmp/tmp6i4pw3u1/ledger.tmp.3302395/final_attempts.tsv: basic_ios::clear: iostream error
+lsan	output_failure.py	1	3302320.jsonl	fsblup: cannot write /tmp/tmp6i4pw3u1/fit.tmp.3302409/predictions.tsv: basic_ios::clear: iostream error
+lsan	solver_range.py	1	3302420.jsonl	fsblup: variance components outside the representable range in phenotype units
+lsan	solver_range.py	1	3302420.jsonl	fsblup: variance components outside the representable range in phenotype units
+lsan	solver_range.py	1	3302420.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: variance components outside the representable range in phenotype units
+lsan	parallel_cli.py	1	3302495.jsonl	fsblup: --memory-mb insufficient for one candidate workspace
+lsan	parallel_cli.py	1	3302495.jsonl	fsblup: filesystem error: cannot rename: File exists [/tmp/tmpitjymmy9/same-destination.tmp.3303042] [/tmp/tmpitjymmy9/same-destination]
+lsan	parallel_cli.py	1	3302495.jsonl	fsblup: no eligible grid point: K: indefinite covariance, min eigenvalue=-1.441938
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: final fit failed: PCG iteration-limit rhs=X0 true_residual=1.177479
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: final fit failed: em-reml iteration-limit
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: Failed opening file /tmp/tmpzp3rmbfj for writing: Is a directory
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: log write/flush failed: Failed flush to file /dev/full: No space left on device
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: log file conflicts with result file
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: cache integrity failure: G.bin
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: --trace applies to AI/EM
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: ai-reml backtracking failed
+lsan	pcg_cli.py	1	3303252.jsonl	fsblup: cache metadata exceeds --memory-mb
+lsan	probe_replay.py	1	3303599.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+lsan	reml_invariance.py	1	3304335.jsonl	fsblup: training design rank deficient
+lsan	reml_invariance.py	1	3304335.jsonl	fsblup: training design rank deficient or no residual degrees of freedom
+lsan	reml_invariance.py	1	3304335.jsonl	fsblup: constant response or exact fixed-effect fit
+lsan	equivalent_design.py	1	3304783.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: training design rank deficient
+lsan	retry_budget.py	1	3304869.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+lsan	retry_budget.py	1	3304869.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+lsan	retry_budget.py	1	3304869.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+lsan	retry_budget.py	1	3304869.jsonl	fsblup: no eligible grid point: alpha=0.000000 beta=0.000000 repeat=1 fold=1: stochastic precision insufficient: probe budget exhausted
+lsan	stream_plan.py	1	3304962.jsonl	fsblup: cache metadata exceeds --memory-mb
+lsan	interior_modes.py	1	3305069.jsonl	fsblup: final fit failed: stochastic precision insufficient: probe budget exhausted
+lsan	validation_population.py	1	3305245.jsonl	fsblup: no scorable fold: single validation class
+lsan	staged_search.py	1	3306663.jsonl	fsblup: fixed grid | no candidate completed high-precision review:
+lsan	covariance_impact.py	1	3307233.jsonl	fsblup: unidentifiable BB000 omics calibration: all-element and diagonal means indistinguishable (relative gap <= identifiability tolerance)
+lsan	final_refit.py	1	3307335.jsonl	fsblup: final fit failed: final RHS budget exhausted
+lsan	final_refit.py	1	3307335.jsonl	fsblup: final fit failed: final matvec budget exhausted
+lsan	final_refit.py	1	3307335.jsonl	fsblup: final fit failed: final wall-time budget exhausted
+lsan	final_refit.py	1	3307335.jsonl	fsblup: final fit failed: final probe budget exhausted
+lsan	final_refit.py	1	3307335.jsonl	fsblup: total algorithm matvec budget exhausted

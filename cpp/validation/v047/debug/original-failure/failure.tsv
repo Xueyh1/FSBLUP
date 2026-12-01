@@ -1,0 +1,2 @@
+status	tests	failed	case	driver_exit	ctest_exit	memcheck_subprocess_sentinel
+97%	35	1	trait_groups	1	8	False

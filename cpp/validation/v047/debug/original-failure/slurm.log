@@ -1,0 +1,29 @@
+2026-12-01T22:17:07+08:00
+master
+pid 3170711's current affinity list: 29,31,61,63
+JobId=36098 JobName=fs047-memcheck
+   UserId=xueyh(1032) GroupId=TeamLiu(1001) MCS_label=N/A
+   Priority=4294891819 Nice=0 Account=science QOS=normal
+   JobState=RUNNING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:00 TimeLimit=UNLIMITED TimeMin=N/A
+   SubmitTime=2026-12-01T22:15:12 EligibleTime=2026-12-01T22:15:12
+   AccrueTime=2026-12-01T22:15:12
+   StartTime=2026-12-01T22:17:07 EndTime=Unknown Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-01T22:17:07 Scheduler=Main
+   Partition=cluster AllocNode:Sid=master:3165167
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=master
+   BatchHost=master
+   NumNodes=1 NumCPUs=4 NumTasks=1 CPUs/Task=4 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=4,mem=8G,node=1,billing=4
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=4 MinMemoryNode=8G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/validation/v047/reproduction/debug.sh eff8bbadc0559bbe2ca37503d9907795eaf2da48 memcheck /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/audit-final/memcheck
+   WorkDir=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp
+   StdErr=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/audit-final/memcheck-36098.log
+   StdIn=/dev/null
+   StdOut=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/audit-final/memcheck-36098.log
+   Power=

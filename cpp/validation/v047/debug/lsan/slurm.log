@@ -1,0 +1,28 @@
+master
+pid 3301462's current affinity list: 29,61
+JobId=36436 JobName=fs047-v-lsan
+   UserId=xueyh(1032) GroupId=TeamLiu(1001) MCS_label=N/A
+   Priority=4294891763 Nice=0 Account=science QOS=normal
+   JobState=RUNNING Reason=None Dependency=(null)
+   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:08 TimeLimit=UNLIMITED TimeMin=N/A
+   SubmitTime=2026-12-01T23:18:27 EligibleTime=2026-12-01T23:18:27
+   AccrueTime=2026-12-01T23:18:27
+   StartTime=2026-12-01T23:18:27 EndTime=Unknown Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-01T23:18:27 Scheduler=Main
+   Partition=cluster AllocNode:Sid=master:3301293
+   ReqNodeList=(null) ExcNodeList=(null)
+   NodeList=master
+   BatchHost=master
+   NumNodes=1 NumCPUs=2 NumTasks=1 CPUs/Task=2 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=2,mem=4G,node=1,billing=2
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=2 MinMemoryNode=4G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/audit-replay/run.sh lsan
+   WorkDir=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp
+   StdErr=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/audit-replay/lsan-36436.log
+   StdIn=/dev/null
+   StdOut=/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/audit-replay/lsan-36436.log
+   Power=

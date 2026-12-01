@@ -1,0 +1,3 @@
+iteration	allocated_bytes	rss_KiB	pss_KiB	fds	threads
+0	466552	275840	263444	4	1
+2	466349	279176	267141	4	1

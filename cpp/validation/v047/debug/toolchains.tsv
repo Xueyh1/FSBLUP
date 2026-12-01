@@ -1,0 +1,6 @@
+mode	build_type	cxx	cxx_version	flags	Armadillo_headers	OpenBLAS	OpenSSL
+memcheck	Debug	/usr/bin/g++	11.5.0	-O1 -g -gdwarf-4	/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/.deps/include	/usr/lib64/libopenblasp.so	/usr/lib64/libcrypto.so
+release	Release	/usr/bin/g++	11.5.0	-O3 -DNDEBUG	/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/.deps/include	/usr/lib64/libopenblasp.so	/usr/lib64/libcrypto.so
+tsan	Debug	/usr/bin/clang++	22.1.8	-O1 -g -fsanitize=thread -fno-omit-frame-pointer	/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/.deps/include	/usr/lib64/libopenblasp.so	/usr/lib64/libcrypto.so
+asan	Debug	/usr/bin/clang++	22.1.8	-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer	/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/.deps/include	/usr/lib64/libopenblasp.so	/usr/lib64/libcrypto.so
+lsan	Debug	/usr/bin/clang++	22.1.8	-O1 -g -fsanitize=leak -fno-omit-frame-pointer	/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/.deps/include	/usr/lib64/libopenblasp.so	/usr/lib64/libcrypto.so
