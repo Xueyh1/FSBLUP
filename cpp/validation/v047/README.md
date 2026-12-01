@@ -43,6 +43,13 @@ rsync -a "$SSH_ALIAS:$REMOTE_DIR/attempt-*" "$r/wide-results/"
 python3 tools/v047_wide_report.py "$r/wide-results" "$r/wide-report"
 ```
 
+To regenerate the 150,000-row synthetic cohort, run the following in an allocation with sufficient disk space for the roughly 14 GiB uncompressed SNP text, starting with a new `WIDE_INPUTS` directory. The generator uses seed 274. Compare the phenotype, folds, G/O payloads, IDs and feature statistics against the recorded hashes. Rebuilding in a different directory or at a different time changes the input path strings and execution-time metadata in the cache receipts.
+
+```bash
+srun -n1 -c1 --mem=4G env OPENBLAS_NUM_THREADS=1 PYTHONPATH="$PWD/tools" python3 -c 'from pathlib import Path; from pcg_scale import generate; import sys; generate(Path(sys.argv[1]),150000,50000,9,False)' "$WIDE_INPUTS"
+srun -n1 -c2 --mem=8G "$old" prepare --ped "$WIDE_INPUTS/ped.tsv" --snp "$WIDE_INPUTS/snp.tsv" --omics "$WIDE_INPUTS/omics.tsv" --snp-format 2bit --out "$WIDE_INPUTS/cache"
+```
+
 The original 15×2-fold schedule uses the shipped eight-thread policy, seed 42, 65,536 MiB and a CV ceiling of 240 logical probe prefixes. The full data and fold fingerprints are in [the baseline manifest](baseline/wide-inputs.sha256). The private loader used for the second cluster's comparison is separate from the distributed glibc 2.34 package.
 
 [Baseline build](baseline) · [Full-population REML and budgets](deployment/README.md) · [Covariance and assay sensitivity](covariance/README.md) · [Detector controls](controls) · [Official package check](package)
