@@ -2,7 +2,7 @@
 #include <csignal>
 using namespace fsb;
 namespace {
-const char *help = R"(fsblup 0.4.6
+const char *help = R"(fsblup 0.4.7
   prepare [--snp-format f64|2bit] [--grm-method legacy-aghmatrix|vanraden-observed] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out CACHE
   fit --cache CACHE --pheno TABLE --trait TRAIT [fit options] --out DIR
   build [--grm-method legacy-aghmatrix|vanraden-observed] --ped PED --snp SNP --omics OMICS [--omics-type generic|fpkm] --out DIR
@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     if (string(argv[1]) == "--version") {
-      std::cout << "fsblup 0.4.6\n";
+      std::cout << "fsblup 0.4.7\n";
       return 0;
     }
     string cmd = argv[1];

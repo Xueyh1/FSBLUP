@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(fsblup VERSION 0.4.6 LANGUAGES CXX)
+project(fsblup VERSION 0.4.7 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_path(ARMADILLO_INCLUDE_DIR armadillo REQUIRED)

@@ -4,7 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 builddir=${1:-build}
 dest=${2:-dist}
-name=fsblup-0.4.6-linux-x86_64-glibc2.34
+version=$("$builddir/fsblup" --version)
+[[ $version =~ ^fsblup\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]]
+name=fsblup-${BASH_REMATCH[1]}-linux-x86_64-glibc2.34
 mkdir -p "$dest"
 stage=$(mktemp -d "$dest/.package.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
