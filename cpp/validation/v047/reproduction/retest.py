@@ -34,7 +34,8 @@ def main():
     f=d/"trait_groups.cpp"
     f.write_bytes(subprocess.check_output(["git","-C",repo,"show",f"{a.test_revision}:cpp/tests/trait_groups.cpp"]))
     (d/"test-source.sha").write_text(a.test_revision+"\n")
-    shutil.copyfile(orig/"source.sha",d/"source.sha")
+    shutil.copyfile(orig/"source.sha",d/"application-source.sha")
+    (d/"source.sha").write_text(a.test_revision+"\n")
     compiler_files=old/"CMakeFiles"/(target+".dir")
     flags=(compiler_files/"flags.make").read_text()
     link=shlex.split((compiler_files/"link.txt").read_text())
@@ -71,9 +72,13 @@ def main():
     src=orig/"cpp"
     env={**os.environ, "OPENBLAS_NUM_THREADS":"1","OMP_NUM_THREADS":"1",
          "CTEST_PARALLEL_LEVEL":os.environ.get("SLURM_CPUS_PER_TASK","2"),
-         "PYTHONPATH":str(src/"tools/debug/cli_audit"),"FSBLUP_CTEST_LEDGER":str(ledger),
-         "ASAN_OPTIONS":"detect_leaks=1:halt_on_error=1","UBSAN_OPTIONS":"halt_on_error=1",
-         "LSAN_OPTIONS":"detect_leaks=1:exitcode=23","TSAN_OPTIONS":"halt_on_error=1"}
+         "PYTHONPATH":str(src/"tools/debug/cli_audit"),"FSBLUP_CTEST_LEDGER":str(ledger)}
+    if a.mode == "asan":
+        env.update(ASAN_OPTIONS="detect_leaks=1:halt_on_error=1", UBSAN_OPTIONS="halt_on_error=1")
+    if a.mode == "tsan":
+        env["TSAN_OPTIONS"]="halt_on_error=1"
+    if a.mode == "lsan":
+        env["LSAN_OPTIONS"]="detect_leaks=1:exitcode=23"
     cmd=["ctest","--test-dir",build,"--output-on-failure"]
     if a.mode=="memcheck":
         cmd=["python3",src/"tools/debug/memcheck_ctest.py",build,d/"memcheck"]
