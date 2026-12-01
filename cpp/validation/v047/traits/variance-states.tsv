@@ -1,4 +1,68 @@
 case	estimator	trace	preconditioner	mode	trait	ntrain	status	Vu	Ve	lik	probes	matvec	rhs
+original	ai-reml	exact	jacobi	independent	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	85	4
+original	ai-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+original	ai-reml	exact	jacobi	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+original	ai-reml	exact	jacobi	independent	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	69	4
+original	ai-reml	exact	jacobi	group	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	85	4
+original	ai-reml	exact	jacobi	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+original	ai-reml	exact	jacobi	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+original	ai-reml	exact	jacobi	group	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	69	4
+original	ai-reml	exact	nystrom	independent	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	71	4
+original	ai-reml	exact	nystrom	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	22	4
+original	ai-reml	exact	nystrom	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	22	4
+original	ai-reml	exact	nystrom	independent	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	67	4
+original	ai-reml	exact	nystrom	group	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	65	4
+original	ai-reml	exact	nystrom	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+original	ai-reml	exact	nystrom	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+original	ai-reml	exact	nystrom	group	3	16	interior	0.19651817304602026	0.46490173613230878	-3.9081987869087031	0	61	4
+original	ai-reml	hutchinson	jacobi	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	7970	330
+original	ai-reml	hutchinson	jacobi	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	2025	110
+original	ai-reml	hutchinson	jacobi	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2039	110
+original	ai-reml	hutchinson	jacobi	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	6757	330
+original	ai-reml	hutchinson	jacobi	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	jacobi	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	jacobi	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	jacobi	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	nystrom	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	6360	330
+original	ai-reml	hutchinson	nystrom	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1686	110
+original	ai-reml	hutchinson	nystrom	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1682	110
+original	ai-reml	hutchinson	nystrom	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	6034	330
+original	ai-reml	hutchinson	nystrom	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	nystrom	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	nystrom	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	ai-reml	hutchinson	nystrom	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	exact	jacobi	independent	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	85	4
+original	em-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+original	em-reml	exact	jacobi	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+original	em-reml	exact	jacobi	independent	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	69	4
+original	em-reml	exact	jacobi	group	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	85	4
+original	em-reml	exact	jacobi	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+original	em-reml	exact	jacobi	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+original	em-reml	exact	jacobi	group	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	69	4
+original	em-reml	exact	nystrom	independent	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	71	4
+original	em-reml	exact	nystrom	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	22	4
+original	em-reml	exact	nystrom	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	22	4
+original	em-reml	exact	nystrom	independent	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	67	4
+original	em-reml	exact	nystrom	group	0	16	interior	0.33874170024030148	0.048111256575160292	-0.025575947065598292	0	65	4
+original	em-reml	exact	nystrom	group	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
+original	em-reml	exact	nystrom	group	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4
+original	em-reml	exact	nystrom	group	3	16	interior	0.19651820610112641	0.46490170554000887	-3.9081987869087076	0	61	4
+original	em-reml	hutchinson	jacobi	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	11033013	612284
+original	em-reml	hutchinson	jacobi	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1992	108
+original	em-reml	hutchinson	jacobi	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	2005	108
+original	em-reml	hutchinson	jacobi	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	1724568	120912
+original	em-reml	hutchinson	jacobi	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	jacobi	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	jacobi	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	jacobi	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	nystrom	independent	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	7971834	612284
+original	em-reml	hutchinson	nystrom	independent	1	16	genetic-zero	0	0.56114687435127975	-2.7444781025193601	32	1660	108
+original	em-reml	hutchinson	nystrom	independent	2	16	genetic-zero	0	0.6374130380590195	-3.5728067560758303	32	1656	108
+original	em-reml	hutchinson	nystrom	independent	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	128	1461334	120912
+original	em-reml	hutchinson	nystrom	group-error	0	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	nystrom	group-error	1	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	nystrom	group-error	2	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
+original	em-reml	hutchinson	nystrom	group-error	3	16	stochastic precision insufficient: probe budget exhausted	nan	nan	nan	0	0	0
 bounded	ai-reml	exact	jacobi	independent	0	16	interior	0.33874173814445807	0.04811122566019467	-0.02557594706559474	0	85	4
 bounded	ai-reml	exact	jacobi	independent	1	16	genetic-zero	0	0.56114687435127986	-2.7444781025193627	0	16	4
 bounded	ai-reml	exact	jacobi	independent	2	16	genetic-zero	0	0.63741303805902028	-3.5728067560758383	0	16	4

@@ -1,4 +1,12 @@
 case	estimator	trace	preconditioner	independent_completed	grouped_completed	compared_IDs	max_abs_u	max_abs_yhat	max_abs_Vu	max_abs_Ve	max_abs_lik
+original	ai-reml	exact	jacobi	4	4	96	0.0	0.0	0.0	0.0	0.0
+original	ai-reml	exact	nystrom	4	4	96	0.0	0.0	0.0	0.0	0.0
+original	ai-reml	hutchinson	jacobi	2	0	0	NA	NA	NA	NA	NA
+original	ai-reml	hutchinson	nystrom	2	0	0	NA	NA	NA	NA	NA
+original	em-reml	exact	jacobi	4	4	96	0.0	0.0	0.0	0.0	0.0
+original	em-reml	exact	nystrom	4	4	96	0.0	0.0	0.0	0.0	0.0
+original	em-reml	hutchinson	jacobi	2	0	0	NA	NA	NA	NA	NA
+original	em-reml	hutchinson	nystrom	2	0	0	NA	NA	NA	NA	NA
 bounded	ai-reml	exact	jacobi	4	4	96	0.0	0.0	0.0	0.0	0.0
 bounded	ai-reml	exact	nystrom	4	4	96	0.0	0.0	0.0	0.0	0.0
 bounded	ai-reml	hutchinson	jacobi	2	0	0	NA	NA	NA	NA	NA

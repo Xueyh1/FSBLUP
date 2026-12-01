@@ -37,7 +37,7 @@ File-system behavior accounted for much of the cross-version scalar difference o
 
 ### Independent variance estimates
 
-The 24-ID cache fixture supplied two 16-reference masks for four responses. With a 200-update and 128-probe stochastic budget, each of the four exact AI/EM × Jacobi/Nyström configurations completed all responses. Hutchinson completed two independent responses per configuration. An inseparable four-response result raised the original numerical failure when another member failed. A second case used the two individually successful responses in both units, with separately scaled copies sharing their respective reference masks. Exact and stochastic AI/EM completed every combination with genetic-zero estimates.
+The 24-ID cache fixture supplied two 16-reference masks for four responses. With a 200-update and 128-probe stochastic budget, each of the four exact AI/EM × Jacobi/Nyström configurations completed all responses. Hutchinson completed two independent responses per configuration. An inseparable four-response result raised the original numerical failure when another member failed. An additional 20,000-update cap on the original responses (5702579, 21 min 13 s) still left the same two Hutchinson traits unscored. EM with Nyström spent 7,971,834 kernel columns on trait 0 and 1,461,334 on trait 3 before exhausting 128 probes. Increasing the iteration limit alone did not recover these fits. A second case used the two individually successful responses in both units, with separately scaled copies sharing their respective reference masks. Exact and stochastic AI/EM completed every combination with genetic-zero estimates.
 
 On the positive genetic-variance endpoint, Jacobi completed all four traits under exact and Hutchinson AI/EM. For the first trait, exact AI gave Vu=0.38058144940037814, Ve=0. The stochastic AI estimate was 0.38058144940037808, Ve=0. Within each configuration, shared and independent solves had exactly equal u, yhat, Vu, Ve and restricted log-likelihood. Nyström at the same endpoint failed in independent and grouped runs with nonpositive PCG curvature or an iteration limit for X0.
 
@@ -53,5 +53,7 @@ sbatch -o variance-%j.log validation/v047/traits/variance.sh RELEASE NEW_VARIANC
 python3 validation/v047/traits/summarize.py NEW_OUTPUT/grid/results.tsv NEW_OUTPUT/summary.tsv
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RELEASE/build/trait_group_test RELEASE/cpp/tests/data 1000
 ```
+
+The [compressed raw results](raw-results.tar.xz) retain measured data, commands, decoded prediction objects, all subprocess and allocation statuses, file traces and row-level variance results. Its 1,064 file checksums were verified after packaging. An early launcher (5702573) changed the working directory during hash verification, then could not open its redirected model log. Its nonzero exit and available files are included. The corrected launcher completed as 5702579.
 
 The cross-host run used [remote.slurm](remote.slurm) with the locally built benchmark executables and the pinned runtime used for the release experiment. The driver writes the precise affinity, BLAS width and argv for every invocation. A content-addressed gzip object stores each distinct prediction table once, and a SHA-256 receipt in each run directory identifies the lossless payload.
