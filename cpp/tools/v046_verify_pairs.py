@@ -45,6 +45,7 @@ def main():
         assert len(runs) == 2 * a.expected_pairs
     arms = []
     rank_rows = []
+    stage_rows = []
     values = {}
     for rec in runs:
         pair = int(rec["pair"])
@@ -69,6 +70,28 @@ def main():
         final = (
             tsv(fit / "pcg_summary.tsv") if (fit / "pcg_summary.tsv").exists() else []
         )
+        for label, fits in (
+            ("uniform_cv", [f for f in audit if f.get("stage", "fit") == "fit"]),
+            ("screen", [f for f in audit if f.get("stage") == "screen"]),
+            ("review", [f for f in audit if f.get("stage") == "review"]),
+            ("final", final),
+        ):
+            if not fits:
+                continue
+            stage = dict(pair=pair, arm=arm, stage=label, fits=len(fits))
+            for key in ("probes", "rhs", "matvec"):
+                stage[key] = sum(int(f[key]) for f in fits)
+            # Operator time is nested within the fitting timers.
+            for key in (
+                "operator_s",
+                "prec_seconds",
+                "estimation_s",
+                "gls_s",
+                "predict_s",
+                "likelihood_comparison_s",
+            ):
+                stage[key] = sum(float(f[key]) for f in fits)
+            stage_rows.append(stage)
         prefix = sum(int(x["probes"]) for x in audit)
         assert prefix == int(rec["cv_probes_used"]) <= int(rec["cv_budget"])
         for k in ("rhs", "matvec", "probes"):
@@ -231,6 +254,7 @@ def main():
                 )
     write(a.out / "arms.tsv", arms)
     write(a.out / "ranking.tsv", rank_rows)
+    write(a.out / "stage-costs.tsv", stage_rows)
 
 
 if __name__ == "__main__":

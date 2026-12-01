@@ -1,0 +1,5 @@
+build	cap_MiB	exit	actual_backend	budget_estimate_MiB	active	relative_projection	reason
+base	16	1	not constructed	NA	NA	NA	fsblup: whole-kernel certification needs 48.160156 MiB; raise --memory-mb or reduce the conditioning group
+base	96	0	dense	48.16015625	48	0.17016020724483835	complete-population nearPD required
+final	16	1	not constructed	NA	NA	NA	fsblup: whole-kernel certification needs 48.160156 MiB; raise --memory-mb or reduce the conditioning group
+final	96	0	dense	48.16015625	48	0.17016020724483835	complete-population nearPD required
