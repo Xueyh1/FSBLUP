@@ -1,6 +1,7 @@
 #include "likelihood.hpp"
 #include "linear.hpp"
 #include "review_cache.hpp"
+#include "variance_failure.hpp"
 #include <cstdint>
 namespace fsb {
 namespace {
@@ -10,7 +11,7 @@ uint64_t mix(uint64_t x) {
   x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
   return x ^ (x >> 31);
 }
-using Rule=LanczosRule;
+using Rule = LanczosRule;
 struct ProbeSet {
   const TrainKernel &k;
   const FitOptions &o;
@@ -30,7 +31,8 @@ struct ProbeSet {
   std::vector<vec> energy_deviation;
   ProbeSet(const TrainKernel &kernel, const FitOptions &options, FitAudit &a)
       : k(kernel), o(options), audit(a) {
-    if(o.cv_checkpoint && !o.read_cv_checkpoint)rules.reserve(o.probes);
+    if (o.cv_checkpoint && !o.read_cv_checkpoint)
+      rules.reserve(o.probes);
     traceK = arma::accu(k.diagonal);
     for (auto &key : k.ids) {
       uint64_t h = 14695981039346656037ULL;
@@ -57,29 +59,37 @@ struct ProbeSet {
       tail_mean =
           std::max(0., (traceK - arma::accu(anchors)) / (keys.size() - rank));
     }
-    if(o.cv_checkpoint){
-      const auto &saved=*o.cv_checkpoint;
-      audit.checkpoint_key=saved.fingerprint;
-      if(o.read_cv_checkpoint && saved.rules.size()%o.slq_batch==0){
-        rules=saved.rules;design_rule=saved.design;response_rule=saved.response;
-        if(!anchors.empty())for(size_t j=0;j<rules.size();++j)
-          energy_deviation.push_back(arma::square(directions.t()*probe(j))-1);
-        audit.probes=audit.reused_probes=rules.size();
-        audit.reused_slq_matvec=saved.slq_matvec;
+    if (o.cv_checkpoint) {
+      const auto &saved = *o.cv_checkpoint;
+      audit.checkpoint_key = saved.fingerprint;
+      if (o.read_cv_checkpoint && saved.rules.size() % o.slq_batch == 0) {
+        rules = saved.rules;
+        design_rule = saved.design;
+        response_rule = saved.response;
+        if (!anchors.empty())
+          for (size_t j = 0; j < rules.size(); ++j)
+            energy_deviation.push_back(arma::square(directions.t() * probe(j)) -
+                                       1);
+        audit.probes = audit.reused_probes = rules.size();
+        audit.reused_slq_matvec = saved.slq_matvec;
       }
     }
   }
-  ~ProbeSet(){
+  ~ProbeSet() {
     // Coarse writers and review readers belong to disjoint phases. There is
     // one task per weight and each fold evaluation is synchronous.
-    if(o.cv_checkpoint && !o.read_cv_checkpoint){
-      auto &saved=*o.cv_checkpoint;
-      saved.rules=std::move(rules);saved.design=std::move(design_rule);
-      saved.response=std::move(response_rule);
-      saved.slq_matvec=0;
-      for(const auto &pair:saved.rules)saved.slq_matvec+=pair.second.nodes.n_elem;
-      if(saved.design)saved.slq_matvec+=saved.design->second.nodes.n_elem;
-      if(saved.response)saved.slq_matvec+=saved.response->second.nodes.n_elem;
+    if (o.cv_checkpoint && !o.read_cv_checkpoint) {
+      auto &saved = *o.cv_checkpoint;
+      saved.rules = std::move(rules);
+      saved.design = std::move(design_rule);
+      saved.response = std::move(response_rule);
+      saved.slq_matvec = 0;
+      for (const auto &pair : saved.rules)
+        saved.slq_matvec += pair.second.nodes.n_elem;
+      if (saved.design)
+        saved.slq_matvec += saved.design->second.nodes.n_elem;
+      if (saved.response)
+        saved.slq_matvec += saved.response->second.nodes.n_elem;
     }
   }
   vec probe(size_t index) const {
@@ -249,6 +259,8 @@ struct State {
 };
 State evaluate(ProbeSet &probes, const mat &x, const vec &y, double g, double e,
                size_t count, bool score, bool verify = false) {
+  if (probes.o.charge)
+    probes.o.charge(0, 0);
   probes.ensure(count);
   auto &audit = probes.audit;
   ++audit.trials;
@@ -348,9 +360,8 @@ State evaluate(ProbeSet &probes, const mat &x, const vec &y, double g, double e,
   }
   s.depth = std::max(s.depth, std::abs(delta) / (count * x.n_rows));
   audit.depth_error = std::max(audit.depth_error, s.depth);
-  if (score)
-    require(
-        s.depth <= probes.o.slq_tol,
+  if (score && !(s.depth <= probes.o.slq_tol))
+    throw SlqDepthInsufficient(
         "stochastic precision insufficient: SLQ depth; increase --slq-depth");
   if (!score)
     return s;
@@ -805,6 +816,9 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
     a.updates = it;
     auto cur = evaluate(probes, x, y, g, e, count, true);
     double lik = arma::mean(cur.lik) + .5 * design_logdet;
+    a.last_vu = std::scalbn(g, 2 * a.scale_exponent);
+    a.last_ve = std::scalbn(e, 2 * a.scale_exponent);
+    a.last_lik = lik - df * double(a.scale_exponent) * std::log(2.);
     vec scaled = cur.score % units / df;
     if (o.event && it % o.log_every == 0)
       o.event(a.context + " reml=" + std::to_string(it) +
@@ -1128,7 +1142,8 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
                          info_rank});
       return finish({g, e, lik, status});
     }
-    require(it < o.max_reml, "stochastic REML iteration-limit");
+    if (it >= o.max_reml)
+      throw RemlIterationLimit("stochastic REML iteration-limit");
     double step = 1;
     bool resample = false;
     int bt = 0;
@@ -1166,6 +1181,6 @@ Estimates estimate_stochastic(const TrainKernel &k, const mat &x, const vec &y,
       continue;
     require(bt <= o.max_backtracks, "stochastic backtracking failed");
   }
-  throw std::runtime_error("stochastic REML iteration-limit");
+  throw RemlIterationLimit("stochastic REML iteration-limit");
 }
 } // namespace fsb

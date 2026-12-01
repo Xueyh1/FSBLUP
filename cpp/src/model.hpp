@@ -27,6 +27,8 @@ struct FitOptions {
   double mc_tol = .025, slq_tol = 1e-5;
   const std::vector<std::string> *ids = nullptr;
   std::function<void(const std::string &)> event;
+  std::function<void(size_t, size_t)>
+      charge; // Reserve solver RHS and kernel columns before work.
 };
 struct Iteration {
   int iteration, backtracks;
@@ -42,6 +44,16 @@ struct FitAudit {
   std::string context, status;
   size_t n = 0, rhs = 0, matvec = 0, max_iterations = 0, zero_rhs = 0,
          residual_restarts = 0, centered_solves = 0, prec_rank = 0;
+  bool estimated = false, verified_system = false, verified_projection = false;
+  double last_vu = NAN, last_ve = NAN, last_lik = NAN;
+  double worst_true_norm = NAN, worst_true_ratio = NAN;
+  void observe_residual(double residual, double tolerance) {
+    if (!std::isfinite(worst_true_norm) || residual > worst_true_norm)
+      worst_true_norm = residual;
+    double ratio = residual / tolerance;
+    if (!std::isfinite(worst_true_ratio) || ratio > worst_true_ratio)
+      worst_true_ratio = ratio;
+  }
   double residual_ratio = 0, projected_residual = 0, orthogonality = 0;
   int scale_exponent = 0;
   size_t fixed_rank = 0, updates = 0, cross_rhs = 0;

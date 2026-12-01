@@ -1,5 +1,7 @@
+#include "algorithm_budget.hpp"
 #include "cache.hpp"
 #include "cli.hpp"
+#include "final_refit.hpp"
 #include "workflow.hpp"
 #include <numeric>
 namespace fsb {
@@ -221,6 +223,9 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   Phenotype p;
   FitOptions opts;
   size_t scored_records = 0;
+  FinalFitConfig deployment;
+  CvCost cv;
+  std::shared_ptr<AlgorithmBudget> algorithm;
   auto save_usage = [&] {
     if (cache)
       write_file(dir / "cache_usage.tsv", [&](auto &f) {
@@ -271,6 +276,8 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   };
   if (cmd == "fit") {
     opts = fit_options(opt, tm);
+    deployment = final_fit_config(opt, opts);
+    algorithm = algorithm_budget(opt, opts, tm.start);
     auto target = opt.get("score-prediction", "u");
     require(target == "u" || target == "yhat", "invalid --score-prediction");
     opts.score_yhat = target == "yhat";
@@ -299,13 +306,20 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
             tune(opt, t, p, l, dir, policy, cap, tm, opts,
                  use_op ? &*cache : nullptr, cache ? &*cache : nullptr);
         scored_records = tuning.score_records;
+        cv = cv_cost(tuning);
         if (tuning.screened && opt.has("refine-mc-tol"))
           opts.mc_tol = number(opt.get("refine-mc-tol"));
         tm.mark("search");
         k = select_fusion(tuning, l, dir, a, b, policy,
                           use_op ? &*cache : nullptr, selected_operator, cap,
                           opts);
+      } catch (const AlgorithmLimit &ex) {
+        algorithm->save(dir, "cv", false);
+        save_usage();
+        throw TuningFailure(ex.what());
       } catch (const TuningFailure &) {
+        if (algorithm)
+          algorithm->save(dir, "cv", false);
         save_usage();
         throw;
       }
@@ -349,33 +363,50 @@ void run(const string &cmd, const Options &opt, const fs::path &dir, double cap,
   }
   if (cmd == "fit") {
     auto idx = positions(l.a.ids, p.ids);
-    if (opts.trace == "hutchinson") {
-      double need =
-          (160. * l.a.ids.size() +
-           p.ref.n_elem * (8. * (2. * opts.slq_depth + 12 * p.x.n_cols) +
-                           80. * opts.batch) +
-           opts.max_probes * (opts.slq_depth * 96. + 64.)) /
-              1048576. +
-          9;
-      require(need < cap, "stochastic solver workspace exceeds --memory-mb");
-    }
     FitAudit audit;
     audit.context =
         "final alpha=" + std::to_string(a) + " beta=" + std::to_string(b);
     Model m;
     try {
-      if (use_op) {
-        auto op = selected_operator->restrict(
-            p.ids, p.ref, cap,
-            solver_workspace(p.ref.n_elem, p.ids.size(), p.x.n_cols, opts) /
-                1048576.,
-            feature_panel(opts, p.ref.n_elem));
-        m = fit_operator(op, p.x.rows(p.ref), p.x, p.y.elem(p.ref), opts,
-                         audit);
-      } else
-        m = fit_dense(k.k, idx, p.x, p.y, p.ref, opts, audit);
+      auto fit = [&](const FitOptions &opts, FitAudit &audit) -> Model {
+        if (opts.trace == "hutchinson") {
+          double need =
+              (160. * l.a.ids.size() +
+               p.ref.n_elem * (8. * (2. * opts.slq_depth + 12 * p.x.n_cols) +
+                               80. * opts.batch) +
+               opts.max_probes * (opts.slq_depth * 96. + 64.)) /
+                  1048576. +
+              9;
+          require(need < cap,
+                  "stochastic solver workspace exceeds --memory-mb");
+        }
+
+        if (use_op) {
+          auto op = selected_operator->restrict(
+              p.ids, p.ref, cap,
+              solver_workspace(p.ref.n_elem, p.ids.size(), p.x.n_cols, opts) /
+                  1048576.,
+              feature_panel(opts, p.ref.n_elem));
+          return fit_operator(op, p.x.rows(p.ref), p.x, p.y.elem(p.ref), opts,
+                              audit);
+        } else
+          return fit_dense(k.k, idx, p.x, p.y, p.ref, opts, audit);
+      };
+      m = run_final_fit(dir, opts, deployment, cv, a, b, fit, audit);
+      if (algorithm)
+        algorithm->save(dir, "final", true);
+    } catch (const OutputFailure &) {
+      throw;
+    } catch (const AlgorithmLimit &ex) {
+      algorithm->save(dir, "final", false);
+      save_usage();
+      write_audits(dir, {&audit}, opts, "");
+      throw TuningFailure(ex.what());
     } catch (const std::runtime_error &error) {
-      if (fixed && audit.steps.empty() && audit.rhs == 0)
+      if (algorithm)
+        algorithm->save(dir, "final", false);
+      if (fixed && !algorithm && !deployment.limited && audit.steps.empty() &&
+          audit.rhs == 0)
         throw;
       save_usage();
       audit.status = error.what();

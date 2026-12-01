@@ -218,8 +218,7 @@ void write_file(const fs::path &path,
     // A disk error can first appear while closing the last buffered block.
     stream.close();
   } catch (const std::ios_base::failure &error) {
-    throw std::runtime_error("cannot write " + path.string() + ": " +
-                             error.what());
+    throw OutputFailure("cannot write " + path.string() + ": " + error.what());
   }
 }
 double budget(size_t n, size_t m, double cap) {

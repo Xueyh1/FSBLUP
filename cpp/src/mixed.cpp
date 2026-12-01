@@ -48,6 +48,8 @@ void prepare_nystrom(TrainKernel &kernel, const FitOptions &o,
     basis(ix[i], i) = 1;
   }
   auto operator_start = std::chrono::steady_clock::now();
+  if (o.charge)
+    o.charge(0, m);
   mat cols = kernel.apply(basis);
   audit.operator_seconds +=
       std::chrono::duration<double>(std::chrono::steady_clock::now() -
@@ -77,11 +79,15 @@ Model fit_with_design(TrainKernel kernel, const BalancedDesign &design,
           "invalid training response");
   const auto &xt = design.train, &x = design.target;
   kernel.dense = [fn = std::move(kernel.dense), cost = kernel.dense_column_cost,
-                  &audit] {
+                  &audit, &o] {
+    if (o.charge)
+      o.charge(0, cost);
     audit.matvec += cost;
     return fn();
   };
-  kernel.apply = [fn = std::move(kernel.apply), &audit](const mat &v) {
+  kernel.apply = [fn = std::move(kernel.apply), &audit, &o](const mat &v) {
+    if (o.charge)
+      o.charge(0, v.n_cols);
     auto start = std::chrono::steady_clock::now();
     mat res = fn(v);
     audit.operator_seconds +=
@@ -145,6 +151,10 @@ Model fit_with_design(TrainKernel kernel, const BalancedDesign &design,
     e = est.e;
     status = est.status;
     lik = est.lik - double(n - p) * exponent * std::log(2.);
+    audit.estimated = true;
+    audit.last_vu = std::scalbn(g, 2 * exponent);
+    audit.last_ve = std::scalbn(e, 2 * exponent);
+    audit.last_lik = lik;
     // Historical profile objective = -2 contrast likelihood - df at a profiled
     // scale.
     if (o.trace == "exact")
@@ -163,6 +173,8 @@ Model fit_with_design(TrainKernel kernel, const BalancedDesign &design,
   stage = std::chrono::steady_clock::now();
   vec u(x.n_rows, arma::fill::zeros);
   if (g > 0) {
+    if (o.charge)
+      o.charge(0, 1);
     u = g * kernel.cross(r);
     ++audit.cross_rhs;
   }

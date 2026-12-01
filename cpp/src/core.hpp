@@ -33,6 +33,9 @@ struct Table {
   Ids column(const string &) const;
 };
 Table read_table(const fs::path &);
+struct OutputFailure : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
 void write_file(const fs::path &, const std::function<void(std::ostream &)> &);
 struct Kernel {
   Ids ids;

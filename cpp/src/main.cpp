@@ -26,6 +26,12 @@ const char *help = R"(fsblup 0.4.7
   --omics-availability as-observed|mask-validation-omics  Fold assay availability.
   prepare: --parent-cache-slots N   Repeated parent-pair table capacity, 0 disables it.
   --design-panel N   Batch fixed-effect PCG right-hand sides (default 1).
+  --final-fit-policy strict|retry  Independent deployment settings after weight selection.
+  --final-probes N --final-max-probes N --final-attempts N --final-max-depth N
+  --final-reml-maxiter N --final-reml-tol X --final-mc-tol X --final-slq-depth N
+  --final-slq-tol X --final-pcg-maxiter N --final-pcg-rtol X
+  --final-probe-budget N --final-rhs-budget N --final-matvec-budget N --final-seconds S
+  --total-rhs-budget N --total-matvec-budget N --total-seconds S
   --likelihood-compare checked|screened   Reuse intercept-only Lanczos rules before checking rival variances.
   --review-policy legacy|competitive --review-reuse off|prefix [--grid-divisions 1..32 for grid]
   --refine-reml-tol X --refine-slq-tol X --refine-reml-maxiter N

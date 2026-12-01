@@ -7,6 +7,8 @@ namespace fsb {
 // residual.
 mat solve_panel(System &s, const mat &b, const string &rhs) {
   size_t n = b.n_rows, m = b.n_cols;
+  if (s.opt.charge)
+    s.opt.charge(m, 0);
   s.audit.rhs += m;
   mat x(n, m, arma::fill::zeros), r = b, z = r;
   z = s.precondition(r);
@@ -48,7 +50,9 @@ mat solve_panel(System &s, const mat &b, const string &rhs) {
           (rhs != "probe" && it == s.opt.max_pcg)) {
         vec real = b.col(c) - s.apply(x.col(c));
         double err = arma::norm(real);
+        s.audit.observe_residual(err, tol);
         if (err <= tol) {
+          s.audit.verified_system = true;
           s.audit.residual_ratio = std::max(s.audit.residual_ratio, err / tol);
           s.audit.max_iterations = std::max(s.audit.max_iterations, size_t(it));
           continue;

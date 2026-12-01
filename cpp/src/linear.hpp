@@ -60,6 +60,8 @@ struct System {
     return g * k.apply(v) + e * v;
   }
   vec solve_one(const vec &b, const std::string &rhs) {
+    if (opt.charge)
+      opt.charge(1, 0);
     ++audit.rhs;
     if (opt.trace_rhs && opt.event)
       opt.event(audit.context + " rhs=" + rhs + " scale_g=" +
@@ -76,6 +78,7 @@ struct System {
     const double tol = opt.atol + opt.rtol * norm;
     auto verify = [&](const vec &r) { return arma::norm(r) <= tol; };
     auto success = [&](const vec &r, int it) {
+      audit.verified_system = true;
       audit.residual_ratio =
           std::max(audit.residual_ratio, arma::norm(r) / tol);
       audit.max_iterations = std::max(audit.max_iterations, size_t(it));
@@ -87,6 +90,7 @@ struct System {
     if (g == 0) {
       x = b / e;
       vec r = b - e * x;
+      audit.observe_residual(arma::norm(r), tol);
       require(verify(r), "boundary system residual failed");
       success(r, 0);
       return x;
@@ -97,6 +101,7 @@ struct System {
           arma::solve(arma::trimatl(lower), b, arma::solve_opts::no_approx),
           arma::solve_opts::no_approx);
       vec r = b - apply(x);
+      audit.observe_residual(arma::norm(r), tol);
       require(verify(r), "direct true residual failed rhs=" + rhs);
       success(r, 1);
       return x;
@@ -123,6 +128,7 @@ struct System {
                   " residual=" + std::to_string(arma::norm(r)));
       if (verify(r) || stalled || it == opt.max_pcg) {
         r = b - apply(x);
+        audit.observe_residual(arma::norm(r), tol);
         if (verify(r)) {
           success(r, it);
           return x;
@@ -191,6 +197,7 @@ struct Projection {
       return tol > 0 ? norm / tol : (norm == 0 ? 0. : arma::datum::inf);
     };
     auto check = [&] {
+      a.verified_projection = true;
       a.projected_residual = ratio(arma::norm(sys.apply(r) - res),
                                    o.atol + o.rtol * arma::norm(res));
       a.orthogonality =

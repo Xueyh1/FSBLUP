@@ -26,7 +26,7 @@ def run_checked(binary, args, root, name, cap, expected_file, disposition=signal
 
 
 def test(binary, root):
-    ids = [f"s{i:02}" for i in range(24)]
+    ids = [f"s{i:02}" for i in range(64)]
     ids[:3] = ['s"0', "s\t1", "s,2"]
     matrix = root / "cov.tsv"
     with matrix.open("w", newline="") as handle:
@@ -54,7 +54,9 @@ def test(binary, root):
     run_checked(binary, ["fuse", *inputs], root, "matrix", 512, "K_raw.tsv")
     run_checked(binary, ["fuse", *inputs], root, "default-sigxfsz", 512, "K_raw.tsv", signal.SIG_DFL)
     run_checked(binary, ["fit", *inputs, "--pheno", str(pheno), "--trait", "y"],
-                root, "fit", 512, "predictions.tsv")
+                root, "ledger", 512, "final_attempts.tsv")
+    run_checked(binary, ["fit", *inputs, "--pheno", str(pheno), "--trait", "y"],
+                root, "fit", 1400, "predictions.tsv")
 
 
 if __name__ == "__main__":
