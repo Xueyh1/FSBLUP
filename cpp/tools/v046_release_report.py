@@ -131,7 +131,9 @@ def wide_report(r, v):
         p = base / name
         return read(p) if p.is_file() else []
 
-    rows = get("wide-runs.tsv")
+    recorded = get("wide-runs.tsv")
+    latest = Path((r / "paired-wide/latest").read_text().strip()).name
+    rows = [row for row in recorded if row["attempt"] == latest]
     ids = (r / "wide-pair-job").read_text().strip()
     q = subprocess.run(
         ["sacct", "-nX", "-P", "-j", ids, "--format=JobID,State,Elapsed,ExitCode"],
@@ -156,6 +158,21 @@ def wide_report(r, v):
             lines.append(
                 f"| {x['pair']} | {x['arm']} | {x['exit']} | {x['eligible']} / {x['visited']} | ({x['alpha']}, {x['beta']}) | {x['rmse']} | {float(x['wall_s']):.2f} | {x['rss']} | {x['rhs']} / {x['matvec']} | {x['cv_probes_used']} | {x['disk_read_bytes']} |"
             )
+    if len(rows) == 6:
+        import statistics
+
+        for arm in ("uniform", "staged"):
+            succeeded = [x for x in rows if x["arm"] == arm and x["exit"] == "0"]
+            if len(succeeded) == 3:
+                t = [float(x["wall_s"]) for x in succeeded]
+                median = statistics.median(t)
+                mad = statistics.median(abs(x - median) for x in t)
+                lines.extend(
+                    [
+                        "",
+                        f"{arm} 三次正常退出，墙钟中位数 {median:.2f} 秒，MAD {mad:.2f} 秒。",
+                    ]
+                )
     if (base / "wide-overlap.tsv").exists():
         lines += [
             "",
