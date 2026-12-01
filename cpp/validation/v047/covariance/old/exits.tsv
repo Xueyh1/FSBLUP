@@ -1,0 +1,7 @@
+pedigree	backend	memory_mib	exit	diagnostic
+unrelated	dense	160	0	run=3122851 thread=3122851 info stage=complete
+unrelated	operator	16	1	fsblup: whole-kernel certification needs 48.160156 MiB; raise --memory-mb or reduce the conditioning group
+unrelated	operator	96	0	run=3122853 thread=3122853 info stage=complete
+connected	dense	160	0	run=3122860 thread=3122860 info stage=complete
+connected	operator	16	1	fsblup: mode C measured connected components needs 48.437500 MiB; raise --memory-mb or reduce the conditioning group
+connected	operator	96	0	run=3122872 thread=3122872 info stage=complete
