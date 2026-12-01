@@ -1,0 +1,13 @@
+seed	alpha	beta	prefix	max_probes	exit	status	actual_probes	rhs	matvec	du_oracle	dyhat_oracle	hits1of1	hits5of5	hits10of10
+19	0.25	0.5	8	8	1	final fit failed: stochastic precision insufficient: probe budget exhausted	8	98	3977	NA	NA	NA	NA	NA
+19	0.25	0.5	8	32	0	approx-residual-floor	16	158	6596	3.998643194336182e-09	4.013510412903543e-09	1	5	10
+19	0.25	0.5	8	128	0	approx-residual-floor	16	158	6596	3.998643194336182e-09	4.013510412903543e-09	1	5	10
+19	0.25	0.5	8	256	0	approx-residual-floor	16	158	6596	3.998643194336182e-09	4.013510412903543e-09	1	5	10
+19	0.25	0.5	16	32	0	approx-residual-floor	16	140	6325	3.998643194336182e-09	4.013510412903543e-09	1	5	10
+19	0.25	0.5	32	32	0	approx-residual-floor	32	220	10858	3.998643194336182e-09	4.013510412903543e-09	1	5	10
+42	0.25	0.5	8	8	1	final fit failed: stochastic REML iteration-limit	8	2412	99268	NA	NA	NA	NA	NA
+42	0.25	0.5	8	32	1	final fit failed: stochastic REML iteration-limit	8	2412	99268	NA	NA	NA	NA	NA
+42	0.25	0.5	8	128	1	final fit failed: stochastic REML iteration-limit	8	2412	99268	NA	NA	NA	NA	NA
+42	0.25	0.5	8	256	1	final fit failed: stochastic REML iteration-limit	8	2412	99268	NA	NA	NA	NA	NA
+42	0.25	0.5	16	32	0	approx-residual-floor	32	214	10268	3.998643194336182e-09	4.013510412903543e-09	1	5	10
+42	0.25	0.5	32	32	0	approx-residual-floor	32	220	10866	3.998643194336182e-09	4.013510412903543e-09	1	5	10
