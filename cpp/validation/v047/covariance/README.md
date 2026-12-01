@@ -18,3 +18,10 @@ The often cited 17% result refers to the signed-weight, unrelated-pedigree case.
 In mode B, rescaling O by 1.2 under match-moments changed neither the matrix nor predictions beyond roundoff. A negative fitted slope (−4.91838) passed strict Cholesky on this fixture. A separate indefinite O failed strict certification and needed a 40.8351% projection under nearPD. The new dimensionless moment gaps diagnose sensitivity to cancellation and weak genomic contrast independently of the units of the slope. Gss and K have separate correction records.
 
 The forward fold exported both u and yhat, their physically training-only external counterparts, and the RMSE computed from each scoring target. The G-only endpoint was tested on the same missing-assay candidates. The FPKM example additionally changes the retain/drop decision for a rare feature when masking validation assays. Full inputs, negative-case stderr, commands and original output files are retained under `runs/v047/science/paired`.
+
+An additional raw-input GLS audit uses 64 founders with finite observed SNPs, 12 training assays and 20 masked validation assays. NumPy constructs G from dosage, filters FPKM columns on the training IDs, applies the sample SD transformation and reconstructs B with match-moments. The G-only endpoint and (.4,.6) each use a fixed variance ratio of 1. Both scoring targets and both CLI backends were tested, with validation features shifted by up to 9000 or validation phenotypes independently shifted by 30. Per-weight validation predictions agreed with the training-only oracle in all 480 comparisons per executable. The maximum discrepancies were 7.65×10⁻¹³ in u, 7.17×10⁻¹² in yhat and 6.54×10⁻¹² in RMSE. The changed validation phenotypes enter only the independent observed loss. Slurm allocation 36107 supplied the CPU for both short job steps. Pending batch 36256 was superseded before allocation.
+
+```bash
+python3 tools/v047_masked_oracle.py "$BASE" "$OUTPUT/fpkm/old" "$OUTPUT/oracle-old"
+python3 tools/v047_masked_oracle.py "$NEW" "$OUTPUT/fpkm/new" "$OUTPUT/oracle-new"
+```
