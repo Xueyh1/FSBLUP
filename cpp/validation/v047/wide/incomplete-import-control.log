@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/v047_wide_report.py", line 208, in <module>
+    main()
+  File "/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/v047_wide_report.py", line 165, in main
+    raise ValueError(f"terminal receipt inventory differs: missing {sorted(expected-observed)}, "
+ValueError: terminal receipt inventory differs: missing [('5701099', 'legacy'), ('5701099', 'optimized'), ('5701099', 'uniform'), ('5701100', 'legacy'), ('5701100', 'optimized'), ('5701100', 'uniform')], unexpected []

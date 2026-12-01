@@ -1,0 +1,56 @@
+cnode1010
+2026-12-01T21:39:27+0800
+pid 13307's current affinity list: 16-23
+Architecture:          x86_64
+CPU op-mode(s):        32-bit, 64-bit
+Byte Order:            Little Endian
+CPU(s):                56
+On-line CPU(s) list:   0-55
+Thread(s) per core:    1
+Core(s) per socket:    28
+座：                 2
+NUMA 节点：         2
+厂商 ID：           GenuineIntel
+CPU 系列：          6
+型号：              106
+型号名称：        Intel(R) Xeon(R) Gold 6348 CPU @ 2.60GHz
+步进：              6
+CPU MHz：             3500.000
+CPU max MHz:           3500.0000
+CPU min MHz:           800.0000
+BogoMIPS：            5200.00
+虚拟化：           VT-x
+L1d 缓存：          48K
+L1i 缓存：          32K
+L2 缓存：           1280K
+L3 缓存：           43008K
+NUMA 节点0 CPU：    0-27
+NUMA 节点1 CPU：    28-55
+Flags:                 fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc aperfmperf eagerfpu pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid dca sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch epb cat_l3 intel_pt ssbd mba ibrs ibpb stibp ibrs_enhanced tpr_shadow vnmi flexpriority ept vpid fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local dtherm ida arat pln pts avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq spec_ctrl intel_stibp flush_l1d arch_capabilities
+JobId=5701100 JobName=fs047-w2
+   UserId=liujf(2009) GroupId=08041(10162) MCS_label=N/A
+   Priority=1500 Nice=0 Account=08041 QOS=normal
+   JobState=RUNNING Reason=None Dependency=(null)
+   Requeue=1 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0
+   RunTime=00:00:11 TimeLimit=1-00:00:00 TimeMin=N/A
+   SubmitTime=2026-12-01T21:39:15 EligibleTime=2026-12-01T21:39:15
+   AccrueTime=2026-12-01T21:39:15
+   StartTime=2026-12-01T21:39:16 EndTime=2026-12-02T21:39:19 Deadline=N/A
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-01T21:39:16
+   Partition=Cnode AllocNode:Sid=admin2:10235
+   ReqNodeList=(null) ExcNodeList=cnode1001
+   NodeList=cnode1010
+   BatchHost=cnode1010
+   NumNodes=1 NumCPUs=8 NumTasks=1 CPUs/Task=8 ReqB:S:C:T=0:0:*:*
+   TRES=cpu=8,mem=68G,node=1,billing=8
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=8 MinMemoryNode=68G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=OK Contiguous=0 Licenses=(null) Network=(null)
+   Command=/public/home/liujf/workspace/xueyh/TempWork/20261126_fsblup_cpp/v047/wide.slurm /public/home/liujf/workspace/xueyh/TempWork/20261126_fsblup_cpp/v047 2
+   WorkDir=/public/home/liujf/workspace/xueyh/TempWork/20261126_fsblup_cpp/v047
+   StdErr=/public/home/liujf/workspace/xueyh/TempWork/20261126_fsblup_cpp/v047/logs/wide-5701100.log
+   StdIn=/dev/null
+   StdOut=/public/home/liujf/workspace/xueyh/TempWork/20261126_fsblup_cpp/v047/logs/wide-5701100.log
+   Power=
+

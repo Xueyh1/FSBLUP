@@ -12,6 +12,8 @@
 
 多性状 C++ 算子在两种参考掩码上分别重建训练限制和设计。同一发布核心的四个性状各有 360 个候选，444 次运行的前 1%、5%、10% 名单与独立 dense GLS 完全一致。随机 AI/EM 在探针或方差精度不足时仍可返回可诊断的失败，详细结果列出了估参状态及对应成本。[逐 ID、多面板与失败对照](validation/v047/traits/README.md) · [通过发布 ELF 的中型选权对照](validation/v047/screening/integrated/README.md) · [本轮复现入口](validation/v047/README.md)
 
+三个宽作业 9/9 臂均以 0 退出。三种策略在 15 万个体上逐 ID 得到相同结果，3 万候选前 300、1500、3000 的名单均完全重合。对成功作业清单另行设置了缺项阴性对照。[终态三组、36 个原始文件校验和及跨重复比较](validation/v047/wide/README.md)
+
 ## 0.4.6 数值、兼容性与调试
 
 本轮起点是远端 cpp 与本地共同的 `8a66d1cbd2e2d824301e24cbb4cbd9538e200f23`，开始时工作树干净。首先在全新目录重新编译基线，通过原 30 项 Release CTest，另行调用 hidden_peak.py、prospective.py、parent_pairs.py。最终构建包含 32 个 CTest。公开示例包和 15 万模拟面板作为固定输入复用，拟合、计时与候选排序均由本轮进程生成。[模块与提交](validation/v046/architecture.md) · [环境及指纹](validation/v046/environment.txt) · [基线 CTest](validation/v046/baseline-ctest.log) · [最终 Release CTest](validation/v046/final-ctest.log)
