@@ -1,0 +1,13 @@
+pair	arm	test	result
+0	uniform	same identities	reuse
+0	staged	same identities	reuse
+1	uniform	same identities	reuse
+1	staged	same identities	reuse
+2	uniform	same identities	reuse
+2	staged	same identities	reuse
+0	uniform	--probe-seed	recompute
+0	uniform	--threads	recompute
+0	uniform	--max-probes	recompute
+0	uniform	--pheno	recompute
+0	uniform	input fingerprints	recompute
+0	uniform	CPU affinity	recompute

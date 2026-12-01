@@ -1,0 +1,5 @@
+Slurm job 34036, exit 0, elapsed 00:00:48
+276814f700fc24fceaf988a11ca5fd745de3fd929600b0739340ba81c32ee0e5  fsblup-0.4.6-validation-snapshot.tar.gz
+54893 verified evidence members (snapshot)
+A second streaming reader checked 13 named members including the fresh R matrices, independent predictions, all-deployment per-ID output, B calibration stress, official C++ K, CLI failure stderr, wide fingerprints and the replay scripts.
+At capture the medium experiment had six program exit codes of 0. Neither wide arm in the first pair had a terminal exit.

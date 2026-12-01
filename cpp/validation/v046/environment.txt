@@ -1,0 +1,25 @@
+start: dev/0.4.5, clean before branch creation
+## dev/0.4.6
+8a66d1cbd2e2d824301e24cbb4cbd9538e200f23
+8a66d1cbd2e2d824301e24cbb4cbd9538e200f23	refs/heads/cpp
+cmake version 3.31.8
+g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-15)
+clang version 22.1.8 (CentOS 22.1.8-1.el9)
+valgrind-3.27.1
+Model name:                              Intel(R) Xeon(R) Silver 4216 CPU @ 2.10GHz
+Thread(s) per core:                      2
+Socket(s):                               2
+   CPUAlloc=14 CPUEfctv=64 CPUTot=64 CPULoad=5.91
+   RealMemory=500000 AllocMem=120832 FreeMem=352285 Sockets=2 Boards=1
+dcda115251a8873012cc22d9f8c7637f94256d95337b691d6dced81810e56f18  dist/fsblup-0.4.5-linux-x86_64-glibc2.34.tar.gz
+glibc 2.34
+OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)
+slurm 22.05.9
+#define ARMA_VERSION_MAJOR 11
+#define ARMA_VERSION_MINOR 4
+#define ARMA_VERSION_PATCH 2
+15a04e69c222eb6c01094b5c7ff8a249b36bb22788d72519646fb85feb267e67  third_party/spdlog-1.15.3.tar.gz
+aceffea3a0106094a715c32d9e447adef32e4f20f9a51d18a0552d7938316782  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/base/build/fsblup
+12d56785065b18fc0e1c54a7d5acf504184dad63fa1b9bf9a28a6e477f5fd2ef  /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/final/build/fsblup
+blas	threads	peak_rss_kib	wall_seconds	weight_workers
+OpenBLAS 0.3.29 DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=128	1	208884	5.2564959709999997	1

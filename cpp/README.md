@@ -1,6 +1,18 @@
-# fsblup 0.4.5
+# fsblup 0.4.6
 
 Linux 命令行工具，用于单性状、每个个体一条表型记录的融合核 BLUP。将候选个体保留在表型文件里，性状填 `NA`。在 `predictions.tsv` 中按 `role=candidate` 取其带 ID 的 `u` 和 `yhat`。未列入表型文件的系谱祖先可以参与构核。
+
+**0.4.6** 支持用共同探针先筛选权重，再在固定总额度内重跑优胜者、近邻与得分接近的权重。下面的配置对初始 15 点用每折 4 个探针初筛，以每折 16 个探针精评。成功输出模型要求至少一个权重完成全部精评折并通过全群检查。精度不足的运行会保存诊断并返回非零状态。
+
+```bash
+fsblup fit --cache cohort-cache --pheno phenotype.tsv --trait trait \
+  --folds-file folds.tsv --metric rmse --score-prediction yhat --strict-simplex \
+  --search-policy grid --trace hutchinson --probe-solver lanczos --probes 4 \
+  --refine-probes 16 --refine-budget 240 --refine-top 3 --refine-gap .01 \
+  --likelihood-compare screened --out reviewed
+```
+
+权重初筛与精评见 `screening.tsv`，同一验证折上竞争点的预测损失和迹估计误差见 `paired_cv.tsv`。固定效应有多列时可显式试用 `--design-panel 4`。本次提交、数值和选种实测分别记录在验收报告中。[预算、计量和失效条件](validation/v046/methods.md) · [本轮验收](VALIDATION.md) · [本轮性能](PERFORMANCE.md)
 
 **0.4.5** 在小型正定训练核上复用误差对比谱，同时比较遗传零、残差零与内部峰。算子路径能按观测到的谱尺度扩展方差比范围。较大算子的比较有算量和精度上限，失败原因及比较费用见 `reml_trace.tsv`、`pcg_summary.tsv`。[端点反例与逐 ID 实测](VALIDATION.md)
 
@@ -41,7 +53,7 @@ RMSE 的相对阈值仅使用可评分验证折。默认 `--search-policy neighb
 
 ## 直接运行
 
-发布包适用于 x86_64 Linux、glibc 2.34 及以上。解包后保留 `bin/` 和 `lib/` 的相对位置。程序、预测与调参均可在无 R 环境运行。0.4.5 在 CentOS Stream 9 构建，已在无 R 的 Red Hat UBI 9 Minimal 独立根文件系统（glibc 2.34）实测 nearPD 和多工作线程调参。以下命令在解包目录执行，输出目录使用新名字。源码树中可分别设置 `exe=build/fsblup` 和 `d=tests/data`。
+发布包适用于 x86_64 Linux、glibc 2.34 及以上。解包后保留 `bin/` 和 `lib/` 的相对位置。程序、预测与调参均可在无 R 环境运行。0.4.6 在 CentOS Stream 9 构建，已在无 R 的 Red Hat UBI 9 Minimal 独立根文件系统（glibc 2.34）实测 nearPD 和多工作线程调参。以下命令在解包目录执行，输出目录使用新名字。源码树中可分别设置 `exe=build/fsblup` 和 `d=tests/data`。
 
 ```bash
 exe=bin/fsblup

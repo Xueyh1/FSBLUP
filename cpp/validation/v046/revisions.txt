@@ -1,0 +1,5 @@
+8a66d1cbd2e2d824301e24cbb4cbd9538e200f23
+3cbc9f555f6af2c9be76f9a55fa6ae416ae4f792 Budget stochastic weight screening and paired review, and batch checked RHS
+eefb2bcb290321e7a55ac04b8988e8641b7ed353 Separate fold availability, search orchestration, workspace planning and result writers
+a9b3836b2d8b6b11584fb99394799ec9350201e6 Certify reviewed scores, bind reusable trait preconditioners and audit cache controls
+f0dc94648637984b951370058754c3198382f1e8 Validate paired uncertainty and breeding decisions on held-out generations and farms

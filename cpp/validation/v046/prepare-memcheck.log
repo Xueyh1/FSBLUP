@@ -1,0 +1,9 @@
+==947636== Command: /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/final/prepare_resource repeat tests/data /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP/cpp/runs/v046/final/prepare-mem 8
+==947636== HEAP SUMMARY:
+==947636==     in use at exit: 165,818 bytes in 3,248 blocks
+==947636==   total heap usage: 75,616 allocs, 72,368 frees, 17,447,497 bytes allocated
+==947636==    definitely lost: 0 bytes in 0 blocks
+==947636==    indirectly lost: 0 bytes in 0 blocks
+==947636==      possibly lost: 0 bytes in 0 blocks
+==947636==    still reachable: 165,818 bytes in 3,248 blocks
+==947636== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

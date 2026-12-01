@@ -1,5 +1,21 @@
 # 数值与发布验收记录
 
+## 0.4.6 数值、兼容性与调试
+
+本轮起点是远端 cpp 与本地共同的 `8a66d1cbd2e2d824301e24cbb4cbd9538e200f23`，开始时工作树干净。首先在全新目录重新编译基线，通过原 30 项 Release CTest，另行调用 hidden_peak.py、prospective.py、parent_pairs.py。最终构建包含 32 个 CTest。公开示例包和 15 万模拟面板作为固定输入复用，拟合、计时与候选排序均由本轮进程生成。[模块与提交](validation/v046/architecture.md) · [环境及指纹](validation/v046/environment.txt) · [基线 CTest](validation/v046/baseline-ctest.log) · [最终 Release CTest](validation/v046/final-ctest.log)
+
+**独立参考。** 重新安装 Matrix 1.7-0、rrBLUP 4.6.3，在 R 中重新构造 1407 个体的 C 模式原始核、投影及独立预测。0.4.6 的修正 K 对 R 最大元素差为 5.98×10⁻¹⁴，178 个参考和 20 个候选的最大绝对 Δu 为 4.33×10⁻⁶，相同 λ 下独立 GLS 最大差为 5.46×10⁻¹¹。官方结果来自无 R 的 UBI 9 Minimal、glibc 2.34 独立运行。独立的 192 个体 SciPy 试验对每折 15 点剖面和 GLS 直接枚举，另按 ID 重建探针。24 个边际及配对 logdet 标准误的最大绝对差为 2.46×10⁻¹⁴。[本轮 R 重建](validation/v046/official-fresh-R.json) · [独立似然与探针误差](validation/v046/numerics/README.md)
+
+**初筛与部署。** 在两个折种子、两个探针种子、两档额度及两种存储的 16 次比较中，初筛加精评都恢复该有限网格的独立最优权重。其中 8 次终拟合成功，96 个候选的前 1、5、10 名与独立参考全部一致。其他 8 次中有 4 次耗尽探针、4 次达到 REML 迭代上限。固定选中的权重独立重跑，提高全群探针上限或起始前缀后，两个种子的逐 ID 预测最大绝对误差均低于 4.02×10⁻⁹。[逐次失败与计算成本](validation/v046/numerics/summary.tsv) · [单独全群复评](validation/v046/numerics/refits.tsv)
+
+**兼容性。** 在相同输入的 15 点搜索上，比对重新编译的 0.4.5、首批 0.4.6、重构后以及最终版本的模型、预测和折表。公开 hidden_reml 用例及官方 1407/198/74 示例也按 ID 复跑。[文件 SHA-256](validation/v046/compatibility/checksums) · [CLI 与预算语义](validation/v046/methods.md)
+
+**软件检测。** 各批快照独立构建 Release、启用泄漏检测的 ASan+UBSan、TSan 和 Valgrind Memcheck。另在独立目录运行单独的 ASan、UBSan、LSan 与阳性对照。拟合、搜索、重试和故障展开的同进程测试预热后运行 1000 轮，prepare 成功和失败另运行 1000 轮。记录 FD、线程、RSS/PSS、存活分配及退出堆。最终 Release 另重跑整套 CTest，在 Python 夹具边界记录了 218 个正常退出和 53 个非零退出的 CLI 子进程。每次非零退出均在通过的测试内，原始命令和错误流见归档。单独 LSan 的第一次通用阳性对照正常退出，未检出注入泄漏。替换为独立的 79 字节泄漏夹具后重新运行整套 CTest 和对照，干净进程返回 0，泄漏进程返回 23 并给出准确字节数。[分批检测](validation/v046/detectors.tsv) · [单独检测器](validation/v046/standalone-sanitizers.tsv) · [逐夹具退出计数](validation/v046/fixture-exits.tsv) · [prepare 生命周期](validation/v046/prepare-lifetime.tsv)
+
+**模拟育种效果。** 五代、3 个场、两种遗传/环境比例及不同参考群规模的 420 组比较中，6300 个调参配置全部完成，1056 次构建与拟合均返回 0。评价目标分为直接 SNP、组学介导遗传、总加性育种值、潜在总值和表型。环境强、每代 104 个体且末代全测时，融合和纯 G 的表型相关为 .7187 和 .5634，加性育种值相关为 .6115 和 .8232。24 次 C 最终拟合中有 21 次正定修正超过 5%。这些指标来自模拟群体，真实多场猪群的跨代准确度仍需外部测量。[按部署条件的命中率与校准](validation/v046/selection.md)
+
+[可复跑命令及原始归档说明](validation/v046/reproduction) · [性能与宽计算](PERFORMANCE.md)
+
 ## 0.4.5 数值、校准和部署验证
 
 本地与 GitHub cpp 起点均为 `d9b6b5db4cdaac02e6102beb83fcb3f6c50720f7`，工作树干净。冻结源码重建 Release，原 27 项 CTest 全部通过。数值批次为 `a9a6b5c`，校准和可用性批次为 `98179d5`。第三批包含系谱缓存及总体资源验证。附件的独立参考、候选组学实验、亲本缓存原型均已在本机重新运行，原型从单独的基线快照编译。[基线、附件指纹与原始结果](validation/v045/before)

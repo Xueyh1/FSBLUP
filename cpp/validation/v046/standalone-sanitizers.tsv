@@ -1,0 +1,4 @@
+mode	CTest	clean_exit	positive_exit
+address	100% tests passed, 0 tests failed out of 32	0	23
+undefined	100% tests passed, 0 tests failed out of 32	0	1
+leak	100% tests passed, 0 tests failed out of 32	0	23

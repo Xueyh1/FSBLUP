@@ -263,8 +263,8 @@ def main():
             rows.append(
                 trial(cfg.new, d, f"oracle-{split}", 19, split, 1, "stream", [])
             )
-    # Coarse visits use 4 probes/fold; 512 is a per-search total cap in both
-    # staged arms. Uniform high precision fits the same grid at 16/fold.
+    # The exploratory staged arms vary the extra review cap. The matched-cost
+    # comparisons use v046_pair_search.py on the same two folds.
     for i, (seed, split, threads, storage) in enumerate(
         [
             (19, 73, 1, "resident"),
