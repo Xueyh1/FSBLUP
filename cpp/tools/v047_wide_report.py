@@ -1,5 +1,6 @@
 """Audit terminal Slurm arms, compare per-ID deployment and retain incomplete states."""
 import argparse
+from array import array
 import csv
 import gzip
 import hashlib
@@ -53,7 +54,11 @@ def finished(arm, n, nref):
             v[k] = float(v[k])
             assert math.isfinite(v[k])
     cv = list(rows(fit/"cv_pcg_summary.tsv"))
-    audit = cv + list(rows(fit/"pcg_summary.tsv"))
+    final = list(rows(fit/"pcg_summary.tsv"))
+    assert len(final) == 1 and float(final[0]["max_true_residual_over_tolerance"]) <= 1.
+    for key in ("Vu", "Ve"):
+        assert math.isfinite(float(model[key])) and float(model[key]) >= 0
+    audit = cv + final
     rhs = sum(int(v["rhs"]) for v in audit)
     products = sum(int(v["matvec"]) for v in audit)
     cross = sum(int(v["cross_rhs"]) for v in audit)
@@ -85,7 +90,8 @@ def main():
     p.add_argument("out", type=Path)
     a = p.parse_args()
     a.out.mkdir()
-    status, costs, comparison, stages = [], [], [], []
+    status, costs, comparison, stages, repeated = [], [], [], [], []
+    first_arm = {}
     for job in sorted(a.root.glob("attempt-*")):
         env = (job/"environment.txt").read_text()
         host = env.splitlines()[0]
@@ -102,6 +108,24 @@ def main():
             if rc:
                 continue
             preds, cost = finished(arm, 150000, 120000)
+            # Keep compact numerical references across replicates. A length prefix
+            # preserves ID boundaries even for TSV-quoted names.
+            identity = hashlib.sha256()
+            for row in preds:
+                key = row["id"].encode()
+                identity.update(len(key).to_bytes(8,"little")+key+row["role"].encode())
+            order = sorted((row for row in preds if row["role"]=="candidate"),key=lambda row:-row["u"])
+            selected = {q:{row["id"] for row in order[:(len(order)*q+99)//100]} for q in (1,5,10)}
+            if name in first_arm:
+                source, keys, u, y, original = first_arm[name]
+                assert keys == identity.digest(), (job,name,"ID order changed")
+                du=max(abs(value-row["u"]) for value,row in zip(u,preds))
+                dy=max(abs(value-row["yhat"]) for value,row in zip(y,preds))
+                for q in selected:
+                    repeated.append([source,job.name,name,du,dy,q,len(selected[q]),len(selected[q]&original[q])])
+            else:
+                first_arm[name]=(job.name,identity.digest(),array("d",(row["u"] for row in preds)),
+                                 array("d",(row["yhat"] for row in preds)),selected)
             prediction[name] = preds
             costs.append([job.name, host, mask, name, *cost])
             for source in ("timing", "cache_usage", "cv_stage_cost", "deployment",
@@ -131,6 +155,8 @@ def main():
     table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
           "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes","cross_rhs","total_matvec_including_cross"],costs)
+    table(a.out/"repeatability.tsv", ["reference_job","job","arm","max_du","max_dyhat",
+          "percent","k","overlap"],repeated)
     table(a.out/"stages.tsv", ["job","arm","source","stage","field","value"], stages)
     common = {r[0] for r in comparison if r[1:3] == ["uniform", "optimized"]}
     # Only complete matched three-arm replicates enter this summary.
