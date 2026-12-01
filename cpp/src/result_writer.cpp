@@ -65,6 +65,13 @@ void write_audits(const fs::path &dir,
     }
   });
 }
+namespace {
+const char *raw_distance_method(const PdBlock &b) {
+  if (b.analytic_raw_change)
+    return "analytic_jitter";
+  return std::isfinite(b.raw_change_f) ? "matrix_difference" : "unavailable";
+}
+} // namespace
 const char *policy_name(PdPolicy policy) {
   return policy == PdPolicy::strict ? "strict" : "nearPD";
 }
@@ -73,7 +80,7 @@ void write_pd(const fs::path &dir, const Fusion &fusion, PdPolicy policy) {
     f << "block\tpolicy\taction\tjitter\titerations\tconverged\tmin_eigen_raw"
          "\tmin_eigen_used\tnormF\trelative_normF\tmax_abs_change\trel_"
          "tol\tscope\tused_minus_raw_normF\tused_minus_raw_relative_normF"
-         "\tused_minus_raw_max_abs\n";
+         "\tused_minus_raw_max_abs\traw_distance_method\n";
     auto optional_value = [&](double x) {
       if (std::isfinite(x))
         f << x;
@@ -96,14 +103,14 @@ void write_pd(const fs::path &dir, const Fusion &fusion, PdPolicy policy) {
       optional_value(d.raw_relative_f);
       f << '\t';
       optional_value(d.raw_max_change);
-      f << '\n';
+      f << '\t' << raw_distance_method(d) << '\n';
     }
   });
 }
 void write_kernel_impact(std::ostream &out, const Fusion &k, bool header) {
   if (header) {
     out << "\tk_pd_action\tk_projection_relative_normF\tk_used_minus_raw_normF"
-           "\tk_used_minus_raw_relative_normF\tk_used_minus_raw_max_abs";
+           "\tk_used_minus_raw_relative_normF\tk_used_minus_raw_max_abs\tk_raw_distance_method";
     return;
   }
   auto it = std::find_if(k.pd_blocks.begin(), k.pd_blocks.end(),
@@ -118,6 +125,7 @@ void write_kernel_impact(std::ostream &out, const Fusion &k, bool header) {
     else
       out << "NA";
   }
+  out << '\t' << raw_distance_method(*it);
 }
 void write_fusion_audit(const fs::path &dir, const Fusion &k, PdPolicy policy,
                         BCalibration calibration, const string &mode, RunLog *log) {

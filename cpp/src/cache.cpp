@@ -1017,6 +1017,7 @@ PopulationKernel Cache::prepare(const Ids &pop, double a, double b,
     for (auto &block : result.diagnostics)
       if (block.block == "K" && !block.projected &&
           !std::isfinite(block.raw_change_f)) {
+        block.analytic_raw_change = true;
         block.raw_change_f = std::sqrt(double(n)) * 1e-6;
         block.raw_max_change = 1e-6;
       }
