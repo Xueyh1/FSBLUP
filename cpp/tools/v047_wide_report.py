@@ -160,6 +160,17 @@ def main():
           "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
           "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256","eligible","logical_feature_bytes","cross_rhs","total_matvec_including_cross","cv_scored_any_precision",
           "cv_reused_prefix_entries","cv_new_prefix_entries"],costs)
+    cost_index = {(row[0], row[3]): row for row in costs}
+    wall_pairs = []
+    for job, left, right, du, dy, percent, _, _ in comparison:
+        if percent != 1:
+            continue
+        a_cost, b_cost = cost_index[job,left], cost_index[job,right]
+        a_wall, b_wall = float(a_cost[4]), float(b_cost[4])
+        wall_pairs.append([job,left,right,a_wall,b_wall,b_wall-a_wall,b_wall/a_wall,
+                           int(a_cost[10:12]==b_cost[10:12]),int(du==dy==0)])
+    table(a.out/"paired-wall.tsv",["job","left","right","left_wall_s","right_wall_s",
+          "right_minus_left_s","right_over_left","same_weights","identical_predictions"],wall_pairs)
     table(a.out/"repeatability.tsv", ["reference_job","job","arm","max_du","max_dyhat",
           "percent","k","overlap"],repeated)
     table(a.out/"stages.tsv", ["job","arm","source","stage","field","value"], stages)

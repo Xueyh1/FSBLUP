@@ -2,6 +2,7 @@
 import argparse
 import csv
 import shutil
+import statistics
 from pathlib import Path
 
 
@@ -16,7 +17,7 @@ def main():
     p.add_argument("out",type=Path)
     a=p.parse_args()
     a.out.mkdir()
-    for name in ("status","cost","matched-costs","stages","predictions","repeatability"):
+    for name in ("status","cost","matched-costs","stages","predictions","repeatability","paired-wall"):
         shutil.copyfile(a.report/(name+".tsv"),a.out/(name+".tsv"))
     status=rows(a.out/"status.tsv")
     measured=rows(a.out/"cost.tsv")
@@ -48,6 +49,18 @@ def main():
         if v:
             lines+=["",f"For uniform versus {name}, the maximum absolute difference over every matched pair and ID was {max(float(r['max_du']) for r in v):.6g} for u and {max(float(r['max_dyhat']) for r in v):.6g} for yhat. Minimum observed shared top-1%, 5%, 10% counts were "+
                     ", ".join(str(min(int(r["overlap"]) for r in v if int(r["percent"])==q)) for q in (1,5,10))+" out of 300, 1500, 3000 respectively."]
+    for arm in ("uniform","legacy"):
+        v=[r for r in rows(a.out/"paired-wall.tsv") if r["left"]==arm and r["right"]=="optimized"]
+        if v:
+            delta=[float(r["right_minus_left_s"]) for r in v]
+            ratios=[float(r["right_over_left"]) for r in v]
+            med=statistics.median(delta)
+            lines+=["",f"For {len(v)} matched optimized versus {arm} runs, "
+                    f"median paired wall-time difference was {med:+.2f} s "
+                    f"(MAD {statistics.median(abs(x-med) for x in delta):.2f} s). "
+                    f"The median within-job time ratio was {statistics.median(ratios):.4f}. "
+                    f"{sum(int(r['identical_predictions']) for r in v)} of those pairs "
+                    "had exactly equal per-ID u and yhat. [Paired wall times](paired-wall.tsv)"]
     (a.out/"README.md").write_text("\n".join(lines)+"\n")
 
 
