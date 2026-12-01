@@ -1,0 +1,10 @@
+job	left	right	max_du	max_dyhat	percent	k	overlap
+attempt-5701098-0	uniform	legacy	0.0	0.0	1	300	300
+attempt-5701098-0	uniform	legacy	0.0	0.0	5	1500	1500
+attempt-5701098-0	uniform	legacy	0.0	0.0	10	3000	3000
+attempt-5701098-0	uniform	optimized	0.0	0.0	1	300	300
+attempt-5701098-0	uniform	optimized	0.0	0.0	5	1500	1500
+attempt-5701098-0	uniform	optimized	0.0	0.0	10	3000	3000
+attempt-5701098-0	legacy	optimized	0.0	0.0	1	300	300
+attempt-5701098-0	legacy	optimized	0.0	0.0	5	1500	1500
+attempt-5701098-0	legacy	optimized	0.0	0.0	10	3000	3000

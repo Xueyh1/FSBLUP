@@ -1,0 +1,4 @@
+job	host	affinity	arm	state	exit
+attempt-5701098-0	cnode1010	0-7	uniform	complete	0
+attempt-5701098-0	cnode1010	0-7	legacy	complete	0
+attempt-5701098-0	cnode1010	0-7	optimized	complete	0
