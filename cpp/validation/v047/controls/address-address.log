@@ -1,0 +1,49 @@
+=================================================================
+==3127652==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x7c5a19de006f at pc 0x0000004ed339 bp 0x7ffd0316f210 sp 0x7ffd0316f208
+WRITE of size 1 at 0x7c5a19de006f thread T0
+    #0 0x0000004ed338 in exercise(char const*) /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/debug/v046_control.cpp:12:52
+    #1 0x0000004ed369 in main /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/debug/v046_control.cpp:19:3
+    #2 0x7fea1ac2a60f in __libc_start_call_main (/lib64/libc.so.6+0x2a60f) (BuildId: a0c9599772f18aa10b6f2220ec80f9b6f7a63994)
+    #3 0x7fea1ac2a6bf in __libc_start_main@GLIBC_2.2.5 (/lib64/libc.so.6+0x2a6bf) (BuildId: a0c9599772f18aa10b6f2220ec80f9b6f7a63994)
+    #4 0x0000004006e4 in _start (/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/controls/address-control+0x4006e4) (BuildId: 50d48639198f1a8ace7167204762329ebaeca6e7)
+
+0x7c5a19de006f is located 0 bytes after 79-byte region [0x7c5a19de0020,0x7c5a19de006f)
+allocated by thread T0 here:
+    #0 0x0000004a7708 in malloc (/storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/runs/v047/controls/address-control+0x4a7708) (BuildId: 50d48639198f1a8ace7167204762329ebaeca6e7)
+    #1 0x0000004ed2a7 in exercise(char const*) /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/debug/v046_control.cpp:6:33
+    #2 0x0000004ed369 in main /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/debug/v046_control.cpp:19:3
+    #3 0x7fea1ac2a60f in __libc_start_call_main (/lib64/libc.so.6+0x2a60f) (BuildId: a0c9599772f18aa10b6f2220ec80f9b6f7a63994)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow /storage2/xueyh/TempWork/20261126_fsblup_cpp/FSBLUP-047/cpp/tools/debug/v046_control.cpp:12:52 in exercise(char const*)
+Shadow bytes around the buggy address:
+  0x7c5a19ddfd80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7c5a19ddfe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7c5a19ddfe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7c5a19ddff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7c5a19ddff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x7c5a19de0000: fa fa fa fa 00 00 00 00 00 00 00 00 00[07]fa fa
+  0x7c5a19de0080: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x7c5a19de0100: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x7c5a19de0180: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x7c5a19de0200: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x7c5a19de0280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==3127652==ABORTING

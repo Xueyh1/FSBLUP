@@ -1,0 +1,117 @@
+"""Audit terminal Slurm arms, compare per-ID deployment and retain incomplete states."""
+import argparse
+import csv
+import gzip
+import hashlib
+import math
+from pathlib import Path
+import re
+
+
+def rows(path):
+    with path.open() as f:
+        yield from csv.DictReader(f, delimiter="\t")
+
+
+def first(path):
+    return next(rows(path))
+
+
+def digest(path):
+    with path.open("rb") as f:
+        h = hashlib.sha256()
+        for buf in iter(lambda: f.read(1 << 20), b""):
+            h.update(buf)
+        return h.hexdigest()
+
+
+def table(path, header, records):
+    with path.open("x") as f:
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(header)
+        w.writerows(records)
+
+
+def finished(arm, n, nref):
+    fit = arm/"fit"
+    for line in (arm/"outputs.sha256").read_text().splitlines():
+        checksum, source = line.split(maxsplit=1)
+        assert digest(fit/Path(source).name) == checksum, (arm, source)
+    model = first(fit/"model.tsv")
+    assert (int(model["reference"]), int(model["candidate"])) == (nref, n-nref)
+    p = list(rows(fit/"predictions.tsv"))
+    ids = [v["id"] for v in p]
+    assert len(p) == len(set(ids)) == n
+    assert sum(v["role"] == "reference" for v in p) == nref
+    assert sum(v["role"] == "candidate" for v in p) == n-nref
+    for v in p:
+        for k in ("u", "yhat"):
+            v[k] = float(v[k])
+            assert math.isfinite(v[k])
+    audit = list(rows(fit/"cv_pcg_summary.tsv")) + list(rows(fit/"pcg_summary.tsv"))
+    rt = first(fit/"runtime.tsv")
+    t = first(fit/"tuning.tsv")
+    if (fit/"deployment.tsv").exists():
+        dep = first(fit/"deployment.tsv")
+        assert dep["prediction_validated"] == "1"
+    resource = (arm/"resources.tsv").read_text().strip().split()
+    assert int(resource[-1]) == 0
+    assert int(rt["threads"]) == 8
+    cost = [*resource[:6], t["selected_alpha"], t["selected_beta"],
+            t["selection_score"], t["candidates_scored"],
+            sum(int(v["probes"]) for v in audit[:-1]), sum(int(v["rhs"]) for v in audit),
+            sum(int(v["matvec"]) for v in audit), model["Vu"], model["Ve"],
+            max(float(v["max_true_residual_over_tolerance"]) for v in audit),
+            digest(fit/"predictions.tsv")]
+    return p, cost
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    p.add_argument("out", type=Path)
+    a = p.parse_args()
+    a.out.mkdir()
+    status, costs, comparison = [], [], []
+    for job in sorted(a.root.glob("attempt-*")):
+        env = (job/"environment.txt").read_text()
+        host = env.splitlines()[0]
+        assert host != "cnode1001"
+        mask = re.search(r"current affinity list: ([\d,-]+)", env).group(1)
+        prediction = {}
+        for name in ("uniform", "legacy", "optimized"):
+            arm = job/name
+            if not (arm/"exit").exists():
+                status.append([job.name, host, mask, name, "running" if arm.exists() else "unstarted", ""])
+                continue
+            rc = int((arm/"exit").read_text())
+            status.append([job.name, host, mask, name, "failed" if rc else "complete", rc])
+            if rc:
+                continue
+            preds, cost = finished(arm, 150000, 120000)
+            prediction[name] = preds
+            costs.append([job.name, host, mask, name, *cost])
+        for left, right in (("uniform","legacy"), ("uniform","optimized"), ("legacy","optimized")):
+            if left not in prediction or right not in prediction:
+                continue
+            x,y = prediction[left], prediction[right]
+            assert [(v["id"],v["role"]) for v in x] == [(v["id"],v["role"]) for v in y]
+            ranks = [[v["id"] for v in sorted((v for v in pop if v["role"]=="candidate"),
+                                               key=lambda v: -v["u"])] for pop in (x,y)]
+            with gzip.open(a.out/f"{job.name}-{left}-{right}-ids.tsv.gz","xt") as f:
+                w = csv.writer(f,delimiter="\t",lineterminator="\n")
+                w.writerow(["id","role","du_right_minus_left","dyhat_right_minus_left"])
+                w.writerows([i["id"],i["role"],j["u"]-i["u"],j["yhat"]-i["yhat"]] for i,j in zip(x,y))
+            delta = [max(abs(i[k]-j[k]) for i,j in zip(x,y)) for k in ("u","yhat")]
+            for pct in (1,5,10):
+                k = (len(ranks[0])*pct+99)//100
+                comparison.append([job.name,left,right,*delta,pct,k,len(set(ranks[0][:k]) & set(ranks[1][:k]))])
+    table(a.out/"status.tsv",["job","host","affinity","arm","state","exit"],status)
+    table(a.out/"cost.tsv",["job","host","affinity","arm","wall_s","user_s","system_s",
+          "peak_rss_kib","fs_inputs","fs_outputs","alpha","beta","rmse","cv_complete",
+          "cv_probes","total_rhs","total_matvec","Vu","Ve","max_residual_ratio","prediction_sha256"],costs)
+    table(a.out/"predictions.tsv",["job","left","right","max_du","max_dyhat","percent","k","overlap"],comparison)
+
+
+if __name__ == "__main__":
+    main()

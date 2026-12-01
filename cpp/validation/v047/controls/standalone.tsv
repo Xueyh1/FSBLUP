@@ -1,0 +1,6 @@
+address	clean	0
+address	address	23
+undefined	clean	0
+undefined	undefined	1
+leak	clean	0
+leak	leak	23

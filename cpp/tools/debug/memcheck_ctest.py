@@ -2,6 +2,8 @@
 
 import argparse
 from pathlib import Path
+import os
+import re
 import shlex
 import subprocess
 
@@ -15,14 +17,14 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     build = args.build.resolve()
     config = (build / "CTestTestfile.cmake").read_text()
-    for name in (
-        "fsblup",
-        "core_test",
-        "nearpd_core_test",
-        "io_limits_test",
-        "repeat_test","pcg_math_test","cache_math_test",
-    ):
-        exe = build / name
+    # Include new native helpers passed as Python test arguments as well as
+    # direct CTest programs. Never instrument the Python interpreter.
+    binaries = {Path(path) for path in re.findall(r'"([^"\n]+)"', config)
+                if Path(path).parent == build and os.access(path, os.X_OK)
+                and Path(path).is_file()}
+    assert build / "fsblup" in binaries
+    for exe in sorted(binaries):
+        name = exe.name
         wrapper = out / name
         # Keep Valgrind diagnostics on a pipe/stderr during RLIMIT_FSIZE tests.
         # A sentinel prevents an expected application rejection from masking a
@@ -41,7 +43,8 @@ def main():
         config = config.replace('"' + str(exe) + '"', '"' + str(wrapper) + '"')
     (out / "CTestTestfile.cmake").write_text(config)
     subprocess.run(
-        ["ctest", "--test-dir", str(out), "--parallel", "2", "--output-on-failure"],
+        ["ctest", "--test-dir", str(out), "--parallel",
+         os.environ.get("CTEST_PARALLEL_LEVEL", "2"), "--output-on-failure"],
         check=True,
     )
     if (out / "memcheck-error").exists():
