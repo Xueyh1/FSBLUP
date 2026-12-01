@@ -14,7 +14,8 @@ void write_audits(const fs::path &dir,
          "Ve\tpreconditioner\tprec_rank\tzero_rhs\tresidual_restarts\tcentered_"
          "solves\trtol\tatol\tprobe_seed\tprobe_solver\ttrace_"
          "stride\tupdates\tcross_rhs\tstatus\trequested_Vu\trequested_"
-         "Ve\tlikelihood_comparison_s\tmode_policy\tstage\tactual_design_panel\n";
+         "Ve\tlikelihood_comparison_s\tmode_policy\tstage\tactual_design_"
+         "panel\n";
     for (auto *audit : audits) {
       const auto &a = *audit;
       f << a.context << '\t' << o.solver << '\t' << o.varcomp << '\t' << a.n
@@ -111,7 +112,8 @@ void write_pd(const fs::path &dir, const Fusion &fusion, PdPolicy policy) {
 void write_kernel_impact(std::ostream &out, const Fusion &k, bool header) {
   if (header) {
     out << "\tk_pd_action\tk_projection_relative_normF\tk_used_minus_raw_normF"
-           "\tk_used_minus_raw_relative_normF\tk_used_minus_raw_max_abs\tk_raw_distance_method";
+           "\tk_used_minus_raw_relative_normF\tk_used_minus_raw_max_abs\tk_raw_"
+           "distance_method";
     return;
   }
   auto it = std::find_if(k.pd_blocks.begin(), k.pd_blocks.end(),
@@ -119,7 +121,8 @@ void write_kernel_impact(std::ostream &out, const Fusion &k, bool header) {
   require(it != k.pd_blocks.end(), "missing final K certificate");
   out << '\t' << (it->projected ? "nearPD" : "jitter") << '\t'
       << it->relative_norm_f;
-  for (double value : {it->raw_change_f, it->raw_relative_f, it->raw_max_change}) {
+  for (double value :
+       {it->raw_change_f, it->raw_relative_f, it->raw_max_change}) {
     out << '\t';
     if (std::isfinite(value))
       out << value;
@@ -129,15 +132,19 @@ void write_kernel_impact(std::ostream &out, const Fusion &k, bool header) {
   out << '\t' << raw_distance_method(*it);
 }
 void write_fusion_audit(const fs::path &dir, const Fusion &k, PdPolicy policy,
-                        BCalibration calibration, const string &mode, RunLog *log) {
+                        BCalibration calibration, const string &mode,
+                        RunLog *log) {
   const auto &c = k.calibration;
   constexpr double caution = 1e-8;
   if (log && c.s < 0)
-    log->warn("B calibration has negative slope; the calibrated omics covariance may be indefinite");
+    log->warn("B calibration has negative slope; the calibrated omics "
+              "covariance may be indefinite");
   if (log && c.o_gap_scaled <= caution)
-    log->warn("B calibration: small dimensionless omics moment gap; slope is sensitive to perturbations");
+    log->warn("B calibration: small dimensionless omics moment gap; slope is "
+              "sensitive to perturbations");
   if (log && c.g_gap_scaled <= caution)
-    log->warn("B calibration: small dimensionless genomic moment gap; calibrated omics contrast is small");
+    log->warn("B calibration: small dimensionless genomic moment gap; "
+              "calibrated omics contrast is small");
   if (log)
     for (const auto &block : k.pd_blocks)
       if (block.relative_norm_f >= .05)
@@ -158,7 +165,8 @@ void write_fusion_audit(const fs::path &dir, const Fusion &k, PdPolicy policy,
              "mean\tslope\tshift_all_entries\tafter_all_mean\tafter_diag_"
              "mean\tpd_policy\tpd_action\tgss_relative_normF\tk_relative_"
              "normF\tnegative_slope\tprojection_ge_5pct\to_scaled_moment_gap"
-             "\tg_scaled_moment_gap\till_conditioned_denominator\tnear_zero_genomic_contrast\n"
+             "\tg_scaled_moment_gap\till_conditioned_denominator\tnear_zero_"
+             "genomic_contrast\n"
           << calibration_name(calibration) << '\t' << std::isfinite(c.s) << '\t'
           << c.g_mean << '\t' << c.g_diag << '\t' << c.o_mean << '\t'
           << c.o_diag << '\t' << c.s << '\t' << c.t << '\t' << c.after_mean

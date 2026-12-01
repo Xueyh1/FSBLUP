@@ -17,7 +17,7 @@ struct FitOptions {
   size_t probes = 16, max_probes = 256, slq_depth = 12, batch = 8,
          slq_batch = 1, design_panel = 1;
   std::shared_ptr<ProbeCheckpoint> cv_checkpoint;
-  bool read_cv_checkpoint=false;
+  bool read_cv_checkpoint = false;
   bool streamed_design = false;
   bool score_yhat = false;
   bool record_logdet_samples = false, likelihood_screen = false;
@@ -68,7 +68,7 @@ struct FitAudit {
          trace_se_e = 0, paired_se = 0, depth_error = 0, logratio_se = 0;
   std::vector<Iteration> steps;
   std::string stage, checkpoint_key;
-  size_t reused_probes=0,reused_slq_matvec=0;
+  size_t reused_probes = 0, reused_slq_matvec = 0;
   arma::vec logdet_samples;
 };
 // The training operator and cross operator close over one immutable set of

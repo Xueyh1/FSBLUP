@@ -71,29 +71,41 @@ void exercise_trait_lifetime(const fs::path &dir, const Ids &ids,
       FitAudit a, b;
       vec response = scale * y.elem(train);
       auto shared = prepared(response, a);
-      auto single = fit_operator(op, design.rows(train), design, response,
-                                 options, b);
-      require(arma::approx_equal(shared.u, single.u, "absdiff", 1e-10) &&
-                  arma::approx_equal(shared.yhat, single.yhat, "absdiff", 1e-10),
-              "prepared trait after cache destruction");
+      auto single =
+          fit_operator(op, design.rows(train), design, response, options, b);
+      require(
+          arma::approx_equal(shared.u, single.u, "absdiff", 1e-10) &&
+              arma::approx_equal(shared.yhat, single.yhat, "absdiff", 1e-10),
+          "prepared trait after cache destruction");
     }
   }
 }
 
 void exercise_deployment(const fs::path &input, const fs::path &out) {
   Options opt(0, nullptr, "fit");
-  opt.v = {{"cache", (input / "cache").string()}, {"cache-storage", "resident"},
-           {"cache-backend", "operator"}, {"pheno", (input / "y").string()},
-           {"trait", "trait"}, {"alpha", ".25"}, {"beta", ".5"},
-           {"trace", "hutchinson"}, {"probes", "8"}, {"max-probes", "8"},
-           {"probe-seed", "19"}, {"slq-depth", "48"}, {"mc-tol", ".8"},
-           {"reml-tol", "1e-7"}, {"slq-tol", "1e-5"},
-           {"final-fit-policy", "retry"}, {"final-attempts", "2"},
+  opt.v = {{"cache", (input / "cache").string()},
+           {"cache-storage", "resident"},
+           {"cache-backend", "operator"},
+           {"pheno", (input / "y").string()},
+           {"trait", "trait"},
+           {"alpha", ".25"},
+           {"beta", ".5"},
+           {"trace", "hutchinson"},
+           {"probes", "8"},
+           {"max-probes", "8"},
+           {"probe-seed", "19"},
+           {"slq-depth", "48"},
+           {"mc-tol", ".8"},
+           {"reml-tol", "1e-7"},
+           {"slq-tol", "1e-5"},
+           {"final-fit-policy", "retry"},
+           {"final-attempts", "2"},
            {"final-max-probes", "32"}};
   Timing timing;
   run("fit", opt, out, 256, timing);
   const Table history = read_table(out / "final_attempts.tsv");
-  require(history.rows.size() == 2 && history.column("initial_probes")[0] == "8" &&
+  require(history.rows.size() == 2 &&
+              history.column("initial_probes")[0] == "8" &&
               history.column("initial_probes")[1] == "16" &&
               fs::is_regular_file(out / "predictions.tsv"),
           "fixed deployment did not recover from the failed first attempt");

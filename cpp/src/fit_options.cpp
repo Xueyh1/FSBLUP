@@ -137,7 +137,11 @@ PdPolicy read_policy(const Options &opt) {
 }
 std::optional<Screening> screening_options(const Options &opt,
                                            const FitOptions &opts, bool menu) {
-  require(opt.has("refine-probes") || (!opt.has("review-reuse") && !opt.has("review-policy") && !opt.has("refine-reml-maxiter") && !opt.has("refine-reml-tol") && !opt.has("refine-slq-tol")),"--review-policy and --review-reuse require staged search");
+  require(opt.has("refine-probes") ||
+              (!opt.has("review-reuse") && !opt.has("review-policy") &&
+               !opt.has("refine-reml-maxiter") && !opt.has("refine-reml-tol") &&
+               !opt.has("refine-slq-tol")),
+          "--review-policy and --review-reuse require staged search");
   std::optional<Screening> screen;
   if (opt.has("refine-probes")) {
     require(
@@ -150,22 +154,36 @@ std::optional<Screening> screening_options(const Options &opt,
     review.mc_tol = number(opt.get("refine-mc-tol", opt.get("mc-tol", ".025")));
     require(review.mc_tol > 0 && review.mc_tol <= opts.mc_tol,
             "--refine-mc-tol must be positive and at most --mc-tol");
-    review.max_reml = opt.has("refine-reml-maxiter") ? integer(opt.get("refine-reml-maxiter"), opts.max_reml) : opts.max_reml;
-    review.score_tol = opt.has("refine-reml-tol") ? number(opt.get("refine-reml-tol")) : opts.score_tol;
-    review.slq_tol = opt.has("refine-slq-tol") ? number(opt.get("refine-slq-tol")) : opts.slq_tol;
-    require(review.score_tol>0 && review.score_tol<=opts.score_tol && review.slq_tol>0 && review.slq_tol<=opts.slq_tol,
-            "refine REML and SLQ tolerances must be positive and at most their coarse values");
+    review.max_reml =
+        opt.has("refine-reml-maxiter")
+            ? integer(opt.get("refine-reml-maxiter"), opts.max_reml)
+            : opts.max_reml;
+    review.score_tol = opt.has("refine-reml-tol")
+                           ? number(opt.get("refine-reml-tol"))
+                           : opts.score_tol;
+    review.slq_tol = opt.has("refine-slq-tol")
+                         ? number(opt.get("refine-slq-tol"))
+                         : opts.slq_tol;
+    require(review.score_tol > 0 && review.score_tol <= opts.score_tol &&
+                review.slq_tol > 0 && review.slq_tol <= opts.slq_tol,
+            "refine REML and SLQ tolerances must be positive and at most their "
+            "coarse values");
     review.record_logdet_samples = true;
     // The shortlist is serial. Retain the same evaluator and memory cap.
     double gap = number(opt.get("refine-gap", "0.01"));
     require(gap >= 0, "--refine-gap must be nonnegative");
-    auto policy=opt.get("review-policy","legacy");
-    require(policy=="legacy" || policy=="competitive","invalid --review-policy");
-    auto reuse=opt.get("review-reuse",policy=="competitive"?"prefix":"off");
-    require(reuse=="prefix" || reuse=="off","invalid --review-reuse");
-    screen =
-        Screening{size_t(integer(opt.get("refine-top", "3"), 1)),
-                  size_t(integer(opt.get("refine-budget"), 1)), gap, review, policy=="competitive",reuse=="prefix"};
+    auto policy = opt.get("review-policy", "legacy");
+    require(policy == "legacy" || policy == "competitive",
+            "invalid --review-policy");
+    auto reuse =
+        opt.get("review-reuse", policy == "competitive" ? "prefix" : "off");
+    require(reuse == "prefix" || reuse == "off", "invalid --review-reuse");
+    screen = Screening{size_t(integer(opt.get("refine-top", "3"), 1)),
+                       size_t(integer(opt.get("refine-budget"), 1)),
+                       gap,
+                       review,
+                       policy == "competitive",
+                       reuse == "prefix"};
   }
   return screen;
 }
