@@ -10,6 +10,165 @@ from v044_selection import table, read
 from v046_profile_audit import matrices, prefix_signs, profile
 
 
+def limit_replay(exe, baseline, out):
+    # First measure the uncapped search to place a hard limit precisely in
+    # its subsequent deployment. Final weights are always chosen by CV.
+    source = baseline / "fold91-seed19-budget32-resident.command.json"
+    base = json.loads(source.read_text())[1:-2]
+    out.mkdir()
+    result = []
+
+    def execute(name, arguments):
+        dest = out / name
+        cmd = [str(exe), *map(str, arguments), "--out", str(dest)]
+        (out / (name + ".command.json")).write_text(json.dumps(cmd) + "\n")
+        proc = subprocess.run(cmd, text=True, capture_output=True)
+        (out / (name + ".stderr")).write_text(proc.stderr)
+        (out / (name + ".exit")).write_text(str(proc.returncode) + "\n")
+
+        def first(file):
+            return (
+                read(dest / (file + ".tsv"))[0]
+                if (dest / (file + ".tsv")).exists()
+                else {}
+            )
+
+        ledger = first("algorithm_budget")
+        deployment = first("deployment")
+        result.append(
+            [
+                name,
+                proc.returncode,
+                ledger.get("stage", "NA"),
+                ledger.get("status", "NA"),
+                ledger.get("RHS", "NA"),
+                ledger.get("matvec_including_cross", "NA"),
+                deployment.get("attempts", 0),
+                int((dest / "predictions.tsv").exists()),
+            ]
+        )
+        return proc.returncode, dest
+
+    limits = [
+        "--final-fit-policy",
+        "retry",
+        "--final-max-probes",
+        32,
+        "--total-matvec-budget",
+        1000000,
+    ]
+    rc, d = execute("measured", [*base, *limits])
+    assert rc == 0
+    ledger = read(d / "algorithm_budget.tsv")[0]
+    deployment = read(d / "deployment.tsv")[0]
+    assert int(ledger["RHS"]) == int(deployment["total_RHS"])
+    assert int(ledger["matvec_including_cross"]) == int(
+        deployment["total_matvec_including_cross"]
+    )
+    cap = (
+        int(deployment["CV_matvec_including_cross"])
+        + int(read(d / "final_attempts.tsv")[0]["matvec_including_cross"])
+        + 1
+    )
+    rc, d = execute("global-during-retry", [*base, *limits[:-1], cap])
+    assert rc and not (d / "predictions.tsv").exists()
+    audit = read(d / "algorithm_budget.tsv")[0]
+    assert (
+        audit["stage"] == "final"
+        and int(audit["matvec_including_cross"]) <= cap
+        and read(d / "final_attempts.tsv")[-1]["failure_kind"] == "resource_limit"
+    )
+    for workers in (1, 2):
+        cmd = list(base)
+        cmd[cmd.index("--threads") + 1] = str(workers)
+        rc, d = execute(
+            "abort-cv-" + str(workers),
+            [*cmd, "--parallel", "weights", "--total-matvec-budget", 1],
+        )
+        assert rc and not (d / "predictions.tsv").exists()
+        audit = read(d / "algorithm_budget.tsv")[0]
+        assert audit["stage"] == "cv" and int(audit["matvec_including_cross"]) <= 1
+    direct = [
+        "fit",
+        "--pheno",
+        baseline / "y",
+        "--trait",
+        "trait",
+        "--cache",
+        baseline / "cache",
+        "--cache-backend",
+        "operator",
+        "--cache-storage",
+        "resident",
+        "--alpha",
+        ".25",
+        "--beta",
+        ".5",
+        "--trace",
+        "hutchinson",
+        "--probe-seed",
+        42,
+        "--final-probes",
+        8,
+        "--final-fit-policy",
+        "retry",
+        "--final-mc-tol",
+        ".8",
+        "--final-slq-tol",
+        "1e-5",
+        "--final-reml-tol",
+        "1e-7",
+    ]
+    rc, d = execute(
+        "restart-scale",
+        [
+            *direct,
+            "--final-reml-maxiter",
+            0,
+            "--final-max-probes",
+            8,
+            "--final-attempts",
+            2,
+        ],
+    )
+    steps = read(d / "final_attempts.tsv")
+    assert rc and len(steps) == 2 and steps[1]["start"] == "rescaled_initial_variances"
+    assert (
+        steps[0]["mc_tol"] == steps[1]["mc_tol"]
+        and steps[0]["reml_tol"] == steps[1]["reml_tol"]
+    )
+    rc, d = execute(
+        "depth-ladder",
+        [
+            *direct,
+            "--final-slq-depth",
+            2,
+            "--final-max-depth",
+            32,
+            "--final-max-probes",
+            64,
+            "--final-attempts",
+            5,
+        ],
+    )
+    steps = read(d / "final_attempts.tsv")
+    assert len(steps) >= 2 and any(int(step["slq_depth"]) > 2 for step in steps)
+    table(
+        out / "limits.tsv",
+        [
+            "case",
+            "exit",
+            "global_stage",
+            "global_status",
+            "charged_RHS",
+            "charged_matvec",
+            "final_attempts",
+            "predictions",
+        ],
+        result,
+    )
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for k in ("exe", "baseline", "out"):
@@ -19,10 +178,17 @@ def main():
         action="store_true",
         help="recompute independent references from previously completed commands",
     )
+    p.add_argument(
+        "--limits-only",
+        action="store_true",
+        help="check exact global cutoffs and retry schedules",
+    )
     args = p.parse_args()
     d = args.baseline.resolve()
     exe = args.exe.resolve()
     out = args.out
+    if args.limits_only:
+        return limit_replay(exe, d, out)
     out.mkdir(exist_ok=args.collect)
     grm, omic = matrices(d)
     ph = read(d / "y")

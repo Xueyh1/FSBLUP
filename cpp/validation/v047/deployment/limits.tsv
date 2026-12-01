@@ -1,0 +1,7 @@
+case	exit	global_stage	global_status	charged_RHS	charged_matvec	final_attempts	predictions
+measured	0	final	completed	1612	47799	2	1
+global-during-retry	1	final	total algorithm matvec budget exhausted	1472	41474	2	0
+abort-cv-1	1	cv	total algorithm matvec budget exhausted	0	1	0	0
+abort-cv-2	1	cv	total algorithm matvec budget exhausted	0	1	0	0
+restart-scale	1	NA	NA	NA	NA	2	0
+depth-ladder	1	NA	NA	NA	NA	3	0
